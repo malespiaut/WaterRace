@@ -99,24 +99,29 @@ endforeach()
 enable_testing()
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
-# waterrace_add_test(NAME name COMMAND command [arg...] [PENDING]): add_test() with no display, no sound card and a timeout.
+# waterrace_add_test(NAME name COMMAND command [arg...] [GL14] [PENDING]): add_test() with no display, no sound card and a timeout.
 # PENDING marks a test for behaviour that does not exist yet: CTest then expects it to fail, and fails if it passes.
 # Such a test must exit with 1. CTest does not take a crash or a timeout as the expected failure.
+# GL14 gives it a strict OpenGL 1.4 driver, which refuses textures whose size is not a power of two (#89).
 function(waterrace_add_test)
-  cmake_parse_arguments(PARSE_ARGV 0 arg "PENDING" "NAME" "")
+  cmake_parse_arguments(PARSE_ARGV 0 arg "GL14;PENDING" "NAME" "")
   add_test(NAME ${arg_NAME} ${arg_UNPARSED_ARGUMENTS})
   set_tests_properties(${arg_NAME} PROPERTIES
     TIMEOUT 300
     WILL_FAIL ${arg_PENDING}
     ENVIRONMENT "SDL_VIDEO_DRIVER=offscreen;SDL_AUDIO_DRIVER=dummy;LIBGL_ALWAYS_SOFTWARE=1"
     ENVIRONMENT_MODIFICATION "DISPLAY=unset:;WAYLAND_DISPLAY=unset:")
+  if(arg_GL14)
+    set_property(TEST ${arg_NAME} APPEND PROPERTY ENVIRONMENT "MESA_GL_VERSION_OVERRIDE=1.4"
+                 "MESA_EXTENSION_OVERRIDE=-GL_ARB_texture_non_power_of_two")
+  endif()
   if(SANITIZE)
     # No leak detection: the original code keeps its data until it exits.
     set_property(TEST ${arg_NAME} APPEND PROPERTY ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0")
   endif()
 endfunction()
 
-foreach(test IN ITEMS texture-loader textures ogl-support metafile text-engine terrain datacheck player fx)
+foreach(test IN ITEMS texture-loader textures ogl-support metafile text-engine terrain datacheck player fx bitmap)
   add_executable(test-${test} port/test-${test}.cpp)
   target_compile_definitions(test-${test} PRIVATE "WATERRACE_ROOT=\"${CMAKE_SOURCE_DIR}\""
                              "WATERRACE_TEXTURES_DIR=\"${CMAKE_SOURCE_DIR}/WaterRace Data/Textures\"")
@@ -185,3 +190,33 @@ waterrace_add_test(NAME player COMMAND test-player)
 # FX shaders on GL (#46): sky, sprite, particle bursts, lens, wireframe and Post FX lens flare through the engine's shaders,
 # checked against a software composite of the submitted quads; writes fx-scene.png.
 waterrace_add_test(NAME fx COMMAND test-fx)
+
+# Bitmaps and backgrounds of 312x178 pixels, compared pixel for pixel (#89)
+waterrace_add_test(NAME bitmap COMMAND test-bitmap)
+
+# The rendering tests again, on a strict OpenGL 1.4 driver (#89)
+foreach(test IN ITEMS ogl-support player fx bitmap)
+  waterrace_add_test(NAME ${test}-gl14 COMMAND test-${test} GL14 PENDING)
+endforeach()
+if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
+  waterrace_add_test(NAME test-driver-gl14 COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-driver.py $<TARGET_FILE:WaterRace>
+           GL14 PENDING)
+  waterrace_add_test(NAME present-gl14 COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-present.py $<TARGET_FILE:WaterRace>
+           GL14 PENDING)
+  waterrace_add_test(NAME screens-gl14 COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-screens.py $<TARGET_FILE:WaterRace>
+           $<TARGET_FILE:test-flythrough> GL14 PENDING)
+  set_tests_properties(test-driver-gl14 PROPERTIES TIMEOUT 600 PROCESSORS 4)
+  set_tests_properties(present-gl14 screens-gl14 PROPERTIES TIMEOUT 900 PROCESSORS 6)
+
+  # The game on a driver that is too old, that reports an error or that has no multisampling, and in a 1280x960 window (#89)
+  add_executable(test-gl-driver "${BOOT_SOURCE}" port/test-gl-driver.cpp)
+  target_link_libraries(test-gl-driver PRIVATE WaterRaceGame)
+  foreach(case IN ITEMS version error preview multisample)
+    waterrace_add_test(NAME gl-${case} COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-gl.py ${case} $<TARGET_FILE:test-gl-driver>
+             PENDING)
+    set_tests_properties(gl-${case} PROPERTIES TIMEOUT 600 PROCESSORS 3)
+  endforeach()
+  waterrace_add_test(NAME gl-preview-gl14 COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-gl.py preview
+           $<TARGET_FILE:test-gl-driver> GL14 PENDING)
+  set_tests_properties(gl-preview-gl14 PROPERTIES TIMEOUT 600 PROCESSORS 3)
+endif()
