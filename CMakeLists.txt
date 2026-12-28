@@ -23,6 +23,10 @@ endfunction()
 read_list(port/excluded.txt EXCLUDED)
 read_list(port/permissive.txt PERMISSIVE)
 
+# Original directories that do not build without warnings yet. Take a directory off the list once it does.
+set(NOISY_DIRS "Common code/Audio" "Common code/Interface" "Common code/Screen" "Infinity Engine/Core"
+    "Infinity Engine/MetaFile" "Infinity Engine/Post FX" "Infinity Engine/Shaders" "Infinity Engine/Utils" "WaterRace final")
+
 file(GLOB_RECURSE ALL_SOURCES CONFIGURE_DEPENDS
      "${CMAKE_SOURCE_DIR}/Source/*.cp" "${CMAKE_SOURCE_DIR}/Source/*.c")
 set(GAME_SOURCES "")
@@ -32,9 +36,15 @@ foreach(src IN LISTS ALL_SOURCES)
   if(NOT rel IN_LIST EXCLUDED)
     list(APPEND GAME_SOURCES "${src}")
   endif()
-  if(rel IN_LIST PERMISSIVE)
-    set_source_files_properties("${src}" PROPERTIES COMPILE_OPTIONS "-fpermissive")
+  set(options "")
+  get_filename_component(dir "${rel}" DIRECTORY)
+  if(dir IN_LIST NOISY_DIRS AND NOT rel STREQUAL "Infinity Engine/Core/OGL_Support.cp")  # written for the port
+    list(APPEND options -w)
   endif()
+  if(rel IN_LIST PERMISSIVE)
+    list(APPEND options -fpermissive)
+  endif()
+  set_source_files_properties("${src}" PROPERTIES COMPILE_OPTIONS "${options}")
 endforeach()
 
 file(GLOB_RECURSE SOURCE_DIRS LIST_DIRECTORIES true "${CMAKE_SOURCE_DIR}/Source/*")
@@ -50,9 +60,13 @@ message(STATUS "game sources: ${N_GAME}")
 
 # Include paths, definitions and options shared by the game and the tests
 add_library(WaterRaceCommon INTERFACE)
-target_include_directories(WaterRaceCommon INTERFACE ${INCLUDE_DIRS} port port/stubs Pomme/src)
+target_include_directories(WaterRaceCommon SYSTEM INTERFACE ${INCLUDE_DIRS})  # SYSTEM: no warnings from original headers
+target_include_directories(WaterRaceCommon INTERFACE port port/stubs Pomme/src)
 target_compile_definitions(WaterRaceCommon INTERFACE POMME_NO_SOUND_MIXER POMME_NO_VIDEO POMME_NO_QD3D)
-target_compile_options(WaterRaceCommon INTERFACE -w -fno-strict-aliasing -include MacHeadersPPC++)  # the original code type-puns
+target_compile_options(WaterRaceCommon INTERFACE -Wall -Wextra
+  -Wno-multichar        # Mac four-character codes
+  -fno-strict-aliasing  # the original code type-puns
+  -include MacHeadersPPC++)
 target_link_libraries(WaterRaceCommon INTERFACE Pomme SDL3::SDL3 OpenGL::GL)
 
 # Every game file but Boot.cp, which holds main(). A static library: a test that defines a function itself

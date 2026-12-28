@@ -83,7 +83,7 @@ int main(int argc, char** argv)
 		char			id[5] = {(char) (shape->id >> 24), (char) (shape->id >> 16), (char) (shape->id >> 8), (char) shape->id, 0};
 		printf("  %s shading=%d points=%ld triangles=%ld normals=%ld name=%.*s\n", id, shape->shading, shape->pointCount, shape->triangleCount, shape->normalCount, shape->name[0], (char*) shape->name + 1);
 		CHECK(shape->id == tagID);
-		CHECK(shape->pointCount >= 0 && shape->triangleCount >= 0 && shape->name[0] < sizeof(Str31));
+		CHECK(shape->pointCount >= 0 && shape->triangleCount >= 0 && (size_t) shape->name[0] < sizeof(Str31));
 		CHECK(std::isfinite(shape->sphereRadius) && shape->sphereRadius >= 0 && Finite(shape->sphereCenter));
 		for(int i = 0; i < kBBSize; ++i) {
 			CHECK(Finite(shape->boundingBox[i]));
