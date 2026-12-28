@@ -14,13 +14,13 @@
 #define __PLAY_DEMO__ 1 // as the retail builds (Conditionals - GM.h): logo intro at startup
 
 // Pomme's DrawPicture can't scale or clip, and its CopyBits doesn't damage the destination port:
-// Boot.cp's versions replace them (PORTING.md 5.3, 6.3).
+// the versions in Port QuickDraw.cp replace them (PORTING.md 5.3, 6.3).
 void Port_DrawPicture(PicHandle myPicture, const Rect* dstRect);
 void Port_CopyBits(const PixMap* srcBits, PixMap* dstBits, const Rect* srcRect, const Rect* dstRect, short mode, void* maskRgn);
 #define DrawPicture Port_DrawPicture
 #define CopyBits Port_CopyBits
 
-// Pomme's input reads SDL's own key and mouse state, which SDL_PushEvent doesn't change: Boot.cp keeps one from the events.
+// Pomme's input reads SDL's own key and mouse state, which SDL_PushEvent doesn't change: Port Events.cp keeps one from the events.
 // Its GetMouse also maps window coordinates to the 640x480 interface.
 void Port_GetMouse(Point* mouseLoc);
 Boolean Port_Button();
@@ -29,14 +29,14 @@ void Port_GetKeys(KeyMap theKeys);
 #define Button Port_Button
 #define GetKeys Port_GetKeys
 
-// Pomme's TickCount has a clock of its own: Boot.cp's shares the one of RClock.
+// Pomme's TickCount has a clock of its own: the one in Port Events.cp shares the clock of RClock.
 UInt32 Port_TickCount();
 #define TickCount Port_TickCount
 
-// A Pomme picture (decoded ARGB32) from raw PICT data, as MetaFile 'imag' tags hold; nil if Pomme can't decode it (Boot.cp).
+// A Pomme picture (decoded ARGB32) from raw PICT data, as MetaFile 'imag' tags hold; nil if Pomme can't decode it (Port QuickDraw.cp).
 PicHandle Port_NewPictureFromPICT(Ptr data, long size);
 
 // Pomme exposes GetIndString as GetIndStringC (same arguments, Str255 out).
 #define GetIndString(s, list, index) GetIndStringC((s), (list), (index))
-// The Pascal string, for text the game measures by its length byte (Boot.cp).
+// The Pascal string, for text the game measures by its length byte (Port Resources.cp).
 void GetIndStringP(Str255 theString, short strListID, short index);

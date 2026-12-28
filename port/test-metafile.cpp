@@ -21,7 +21,7 @@ static int		gFailures = 0;
 void Texture_UnpackHeader(CompressedTexturePtr, const unsigned char*) {}
 void Texture_GetMetaFileFolder(const FSSpec*, char* folder, long) { folder[0] = 0; }
 char* Texture_NewPNGPath(const char*, OSType) { return nil; }
-// Game-side definitions (Boot.cp, link-stubs.cpp) not linked here
+// Game-side definitions (Port Resources.cp, link-stubs.cpp) not linked here
 OSErr ResolveAliasFile(FSSpec*, Boolean, Boolean* targetIsFolder, Boolean* wasAliased) { *targetIsFolder = *wasAliased = false; return noErr; }
 OSErr MemError(void) { return memFullErr; }
 

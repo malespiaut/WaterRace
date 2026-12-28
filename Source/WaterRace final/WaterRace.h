@@ -172,12 +172,14 @@ void Sound_PlaySFx(short SFxID);
 void Sound_PlaySFxHandle(Handle sound);
 OSErr AudioCD_PlayAudioTrack_Wrapper(FSSpec* file);
 
-//File: Boot.cp
+//File: Port Screen.cp
 void Boot_BeginFrame();
 void Boot_PresentFrame();
 void Port_PollEvents();
-void Port_ScreenReady(const char* screen);
 void Boot_InterfaceToWindow(const Rect* r, int* x, int* y, int* width, int* height);
+
+//File: Port Events.cp
+void Port_ScreenReady(const char* screen);
 
 //File: Progress bar.cp
 OSErr Progress_Init(FSSpec* theFile, short location_H, short location_V);

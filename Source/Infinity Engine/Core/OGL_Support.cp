@@ -84,7 +84,7 @@ static TQAEngine		gEngine;
 
 //ROUTINES:
 
-void Boot_InterfaceToWindow(const Rect* r, int* x, int* y, int* width, int* height); // compositor, Boot.cp
+void Boot_InterfaceToWindow(const Rect* r, int* x, int* y, int* width, int* height); // compositor, Port Screen.cp
 void Boot_GetWindowSize(int* width, int* height);
 void Boot_BeginFrame();
 void Boot_PresentFrame();
