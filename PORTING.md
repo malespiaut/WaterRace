@@ -210,7 +210,7 @@ Other notes:
 - **Preferences, pilot and replay files** (`Preferences.cp:398`, `Pilots.cp:158`, `Replay.cp:144`) write raw structs with `FSWrite`. Give them an explicit field-by-field format in the preferences directory, as CroMagRally did with its generic user-file routines. Old Mac saves can be ignored.
 - `(unsigned long)` pointer stores (`Infinity rendering.cp:694,697`) work on LP64 Linux, since `unsigned long` is 64-bit there. Note them and move on.
 - *Status:* `Data Files.cp` swaps `trds`, `shds` and `chds` with a size check each (their `long`s are `SInt32`); `PBGetCatInfo` (Boot.cp) lists host folders, so Locations/Ships/Characters are scanned; character previews (`imag`, PICT `0x9A`) are decoded by Pomme at preload (#49). Ship and terrain previews stay raw PICT (some are QuickTime JPEG).
-- *P4 status (#70):* `port/test-datacheck` (ctest `datacheck`, built with `-fsanitize=address,undefined`) loads all 31 MetaFiles through the game's loaders: every megaobject, the terrain, texture sets and lists, views, camera positions and layout, previews, and the `trds`/`shds`/`chds`/`imag`/`vers` data subtags. Every load returns `noErr`, ASan/UBSan stay silent, and its dump matches `tools/metadump.py` byte for byte. No read site needed a fix. `shpp`, `lcpy` and `snd ` are not loaded by the test.
+- *P4 status (#70):* `port/test-datacheck` (ctest `datacheck`, under ASan and UBSan in the `sanitize` preset) loads all 31 MetaFiles through the game's loaders: every megaobject, the terrain, texture sets and lists, views, camera positions and layout, previews, and the `trds`/`shds`/`chds`/`imag`/`vers` data subtags. Every load returns `noErr`, ASan/UBSan stay silent, and its dump matches `tools/metadump.py` byte for byte. No read site needed a fix. `shpp`, `lcpy` and `snd ` are not loaded by the test.
 
 ### 5.3 Textures and images: convert once
 
@@ -399,7 +399,7 @@ licence), README. Add-Ons (`.sit`) can come later, if they use the same MetaFile
 - **Data check:** a headless mode that loads every file in `WaterRace Data/` and reports the counts, bounding boxes and texture sizes, compared with a Python dump of the same files (`tools/metadump.py`, one record per line).
 - **Render checks:** fixed-camera screenshots of each `Locations/*` file through `glReadPixels`, compared by eye with the reference. Exact pixel matches aren't expected, since RAVE's software rasterizer differs from GL.
 - **Determinism:** physics and AI use `RClock` time steps. A recorded replay should finish with the same ranking every run; use this as a regression test once replays work (P6).
-- Build with `-fsanitize=address,undefined` during P3–P5. Mis-sized reads show up as out-of-bounds accesses.
+- Build and test with the `sanitize` preset (ASan and UBSan): `cmake --preset sanitize && cmake --build --preset sanitize && ctest --preset sanitize`. `debug` and `release` work the same way. Mis-sized reads show up as out-of-bounds accesses.
 - `tools/test_hfs2adf.py` checks the disc extraction.
 
 ---
