@@ -174,6 +174,16 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
            $<TARGET_FILE:test-flythrough>)
   set_tests_properties(screens PROPERTIES TIMEOUT 900 PROCESSORS 6)
 
+  # The reference images of those screens (#91): a deliberately broken picture does not match, another rasterizer does.
+  # test-fault and test-fault-flythrough are the two programs above with a fault in what they draw.
+  add_executable(test-fault "${BOOT_SOURCE}" port/test-gl-fault.cpp)
+  add_executable(test-fault-flythrough "${BOOT_SOURCE}" port/test-flythrough.cpp port/test-gl-fault.cpp)
+  target_link_libraries(test-fault PRIVATE WaterRaceGame)
+  target_link_libraries(test-fault-flythrough PRIVATE WaterRaceGame)
+  waterrace_add_test(NAME references COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-references.py ${CMAKE_SOURCE_DIR}
+           $<TARGET_FILE:test-fault> $<TARGET_FILE:test-fault-flythrough> PENDING)
+  set_tests_properties(references PROPERTIES TIMEOUT 3000 RUN_SERIAL TRUE)
+
   # Boot.cp split by purpose, without the debug hooks that the test driver replaces (#88)
   waterrace_add_test(NAME no-hooks COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-no-hooks.py ${CMAKE_SOURCE_DIR}
            $<TARGET_FILE:WaterRace>)
