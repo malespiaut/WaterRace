@@ -20,9 +20,14 @@ void Port_CopyBits(const PixMap* srcBits, PixMap* dstBits, const Rect* srcRect, 
 #define DrawPicture Port_DrawPicture
 #define CopyBits Port_CopyBits
 
-// Pomme's GetMouse returns window coordinates and doesn't pump events: Boot.cp's maps them to the 640x480 interface.
+// Pomme's input reads SDL's own key and mouse state, which SDL_PushEvent doesn't change: Boot.cp keeps one from the events.
+// Its GetMouse also maps window coordinates to the 640x480 interface.
 void Port_GetMouse(Point* mouseLoc);
+Boolean Port_Button();
+void Port_GetKeys(KeyMap theKeys);
 #define GetMouse Port_GetMouse
+#define Button Port_Button
+#define GetKeys Port_GetKeys
 
 // A Pomme picture (decoded ARGB32) from raw PICT data, as MetaFile 'imag' tags hold; nil if Pomme can't decode it (Boot.cp).
 PicHandle Port_NewPictureFromPICT(Ptr data, long size);
