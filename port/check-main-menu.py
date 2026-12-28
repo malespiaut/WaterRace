@@ -10,7 +10,7 @@ interface (MainMenu_Run logs "Interface: main menu ready"). Then:
 
 Writes menu.png and menu-quit-over.png to OUTDIR.
 
-Usage: port/check-main-menu.py BINARY GAME_ROOT [OUTDIR]     (GAME_ROOT from port/stage-data.py)
+Usage: port/check-main-menu.py BINARY GAME_ROOT [OUTDIR]     (GAME_ROOT: the folder of BINARY)
 """
 import os
 import signal

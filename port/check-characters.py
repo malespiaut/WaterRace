@@ -13,7 +13,7 @@
 
 Writes characters-0.png, characters-1.png and characters-back.png to OUTDIR.
 
-Usage: port/check-characters.py BINARY GAME_ROOT [OUTDIR]     (GAME_ROOT from port/stage-data.py)
+Usage: port/check-characters.py BINARY GAME_ROOT [OUTDIR]     (GAME_ROOT: the folder of BINARY)
 """
 import importlib.util
 import os

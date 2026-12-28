@@ -12,7 +12,7 @@ checks that colour on 32-bit pixels instead.
 
 Writes new-pilot.png to OUTDIR.
 
-Usage: port/check-new-pilot.py BINARY GAME_ROOT [OUTDIR]     (GAME_ROOT from port/stage-data.py)
+Usage: port/check-new-pilot.py BINARY GAME_ROOT [OUTDIR]     (GAME_ROOT: the folder of BINARY)
 """
 import importlib.util
 import os

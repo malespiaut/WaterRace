@@ -5,7 +5,7 @@ window the logo's rect must be pixel-identical to the PNG.
 
 Frame 62: Screen_Init's fade to black and Demo_Play's fade back each present 2 * kGammaSpeed + 1 = 31 frames.
 
-Usage: port/check-ft-logo.py BINARY GAME_ROOT     (GAME_ROOT from port/stage-data.py)
+Usage: port/check-ft-logo.py BINARY GAME_ROOT     (GAME_ROOT: the folder of BINARY)
 """
 import os
 import subprocess

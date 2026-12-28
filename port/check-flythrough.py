@@ -6,7 +6,7 @@ textured (enough distinct colours, little black) and shows the sea. The widescre
 with more on the sides (4:3 vertical FOV kept, PORTING.md 6.3): its centre 4:3 crop must match the 4:3 frame.
 Writes the frames and a contact sheet (flythrough-sheet.png) to OUTDIR, to compare by eye with the references of #34.
 
-Usage: port/check-flythrough.py BINARY GAME_ROOT [OUTDIR]     (GAME_ROOT from port/stage-data.py)
+Usage: port/check-flythrough.py BINARY GAME_ROOT [OUTDIR]     (GAME_ROOT: the folder of BINARY)
 """
 import os
 import subprocess
