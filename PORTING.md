@@ -286,6 +286,9 @@ the same 640×480 interface. Errors go to `SDL_ShowSimpleMessageBox`. The licenc
 text. Drop the display pickers. Replace Nav Services with a fixed replay folder. Add Dear ImGui
 only if the preferences screen becomes too awkward to draw by hand.
 
+*Status:* `Error_Display` shows the original texts (`ErAc`, `ErCd`) in the message box, and logs them with the two codes (#90).
+`ParamText` takes C strings, as `FSSpec.cName` is one. A fatal error exits with 1.
+
 ### 6.3 Frame and presentation
 
 A frame can show both 2D interface output and several RAVE contexts, for example the Browser menu
@@ -370,8 +373,8 @@ to the binary, so a fresh clone runs without the CD or a preparation step (#85, 
 Also in P1: all 405 Pascal literals (`"\pName"`) now carry an explicit length byte (octal
 escape), and Pascal names copied into `FSSpec.cName` go through `CopyPascalToCName`. The
 `link-stubs` generator no longer stubs libc and libm symbols (`memcpy`, `sin`, ...), which P0
-had wrongly stubbed. Left for later: `FSSpec.name` in `#if`-disabled music code (P6),
-`ioNamePtr` in Pilots and Data Files (P4, with the PB calls), and `ParamText` with `cName` (P3).
+had wrongly stubbed. Left for later: `FSSpec.name` in `#if`-disabled music code (P6), and
+`ioNamePtr` in Pilots and Data Files (P4, with the PB calls).
 
 **P2: Textures (1 wk).** The prep script converts PICTs to PNG (§5.3). Load them with `stb_image`.
 *Done when:* every converted texture is checked by eye against the original.

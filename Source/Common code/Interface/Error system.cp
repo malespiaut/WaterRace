@@ -19,6 +19,15 @@
  *****************************************************************************/
 
 
+#include			<cstdio>
+#include			<cstdlib>
+#include			<string>
+
+#include			<SDL3/SDL.h>
+
+#include			"Boot.h"
+#include			"Utilities/structpack.h"
+
 //CONSTANTES:
 
 #define			kError_ActionDataResType		'ErAc'
@@ -30,58 +39,77 @@
 #define			kError_CodeDataResID_GlobalSystem		128
 #define			kError_CodeDataResID_GlobalInfinity		129
 
+//VARIABLES:
+
+static std::string	paramTexts[4];
+
 //ROUTINES:
 
-static Boolean Error_ParseErrorActionData(Ptr dataPtr, short actionID, OSErr errorID, Str255 actionText, Str255 solutionText)
+//Linux port: these two read the big-endian resources, and return false at the end of the data
+static Boolean Error_ReadShort(Ptr* thePtr, Ptr endPtr, short* value)
 {
-	long					numEntries = *((short*) dataPtr),
-							numSolutions;
-	Ptr						thePtr = dataPtr + sizeof(short);
+	if(endPtr - *thePtr < 2)
+	return false;
+	*value = UnpackI16BE(*thePtr);
+	*thePtr += 2;
+	
+	return true;
+}
+
+static Boolean Error_ReadText(Ptr* thePtr, Ptr endPtr, Str255 text)
+{
+	long					size;
+	
+	if(*thePtr == endPtr)
+	return false;
+	size = *((unsigned char*) *thePtr) + 1;
+	if(endPtr - *thePtr < size)
+	return false;
+	BlockMove(*thePtr, text, size);
+	*thePtr += size;
+	
+	return true;
+}
+
+static Boolean Error_ParseErrorActionData(Ptr thePtr, long size, short actionID, OSErr errorID, Str255 actionText, Str255 solutionText)
+{
+	Ptr						endPtr = thePtr + size;
+	short					numEntries,
+							numSolutions,
+							theID;
+	Str255					theText;
 	
 	//Parse error data
-	while(numEntries--) {
+	if(!Error_ReadShort(&thePtr, endPtr, &numEntries))
+	return false;
+	while(numEntries-- > 0) {
+		if(!Error_ReadShort(&thePtr, endPtr, &theID) || !Error_ReadText(&thePtr, endPtr, theText)
+			|| !Error_ReadShort(&thePtr, endPtr, &numSolutions))
+		return false;
+		
 		//Check action ID
-		if(*((short*) thePtr) == actionID) {
-			//Find action text
-			thePtr += sizeof(short);
+		if(theID == actionID) {
 			//Copy text
-			if(actionText[0] == 0)
-			BlockMove(thePtr, actionText, sizeof(Str255));
-			thePtr += *((unsigned char*) thePtr) + 1;
+			BlockMove(theText, actionText, sizeof(Str255));
 			//Look for solution if any
-			numSolutions = *((short*) thePtr);
-			thePtr += sizeof(short);
-			while(numSolutions--) {
+			while(numSolutions-- > 0) {
+				if(!Error_ReadShort(&thePtr, endPtr, &theID) || !Error_ReadText(&thePtr, endPtr, theText))
+				return false;
 				//Check error ID
-				if(*((OSErr*) thePtr) == errorID) {
-					//Find solution text
-					thePtr += sizeof(OSErr);
+				if(theID == errorID) {
 					//Copy text
-					if(solutionText[0] == 0)
-					BlockMove(thePtr, solutionText, sizeof(Str255));
-					
+					BlockMove(theText, solutionText, sizeof(Str255));
 					return true;
 				}
-				//Skip text
-				thePtr += sizeof(OSErr);
-				thePtr += *((unsigned char*) thePtr) + 1;
 			}
 			
 			return true;
 		}
 		
-		//Skip action text
-		thePtr += sizeof(short);
-		thePtr += *((unsigned char*) thePtr) + 1;
-		
 		//Skip solution text
-		numSolutions = *((short*) thePtr);
-		thePtr += sizeof(short);
-		while(numSolutions--) {
-			//Skip error ID
-			thePtr += sizeof(OSErr);
-			//Skip text
-			thePtr += *((unsigned char*) thePtr) + 1;
+		while(numSolutions-- > 0) {
+			if(!Error_ReadShort(&thePtr, endPtr, &theID) || !Error_ReadText(&thePtr, endPtr, theText))
+			return false;
 		}
 	}
 	
@@ -99,40 +127,39 @@ static Boolean Get_ActionText(short actionID, OSErr errorID, Str255 actionText, 
 	return false;
 	DetachResource(data);
 	HLock(data);
-	found = Error_ParseErrorActionData(*data, actionID, errorID, actionText, solutionText);
+	found = Error_ParseErrorActionData(*data, GetHandleSize(data), actionID, errorID, actionText, solutionText);
 	DisposeHandle(data);
 	
 	return found;
 }
 
-static Boolean Error_ParseErrorCodeData(Ptr dataPtr, OSErr errorID, Str255 errorText, Str255 solutionText)
+static Boolean Error_ParseErrorCodeData(Ptr thePtr, long size, OSErr errorID, Str255 errorText, Str255 solutionText)
 {
-	long					numEntries = *((short*) dataPtr);
-	Ptr						thePtr = dataPtr + sizeof(short);
+	Ptr						endPtr = thePtr + size;
+	short					numEntries,
+							theID;
+	Str255					theText,
+							theSolution;
 	
 	//Parse error data
-	while(numEntries--) {
+	if(!Error_ReadShort(&thePtr, endPtr, &numEntries))
+	return false;
+	while(numEntries-- > 0) {
+		if(!Error_ReadShort(&thePtr, endPtr, &theID) || !Error_ReadText(&thePtr, endPtr, theText)
+			|| !Error_ReadText(&thePtr, endPtr, theSolution))
+		return false;
+		
 		//Check error ID
-		if(*((OSErr*) thePtr) == errorID) {
-			//Find error text
-			thePtr += sizeof(short);
+		if(theID == errorID) {
 			//Copy text
 			if(errorText[0] == 0)
-			BlockMove(thePtr, errorText, sizeof(Str255));
-			thePtr += *((unsigned char*) thePtr) + 1;
+			BlockMove(theText, errorText, sizeof(Str255));
 			//Copy text
 			if(solutionText[0] == 0)
-			BlockMove(thePtr, solutionText, sizeof(Str255));
+			BlockMove(theSolution, solutionText, sizeof(Str255));
 			
 			return true;
 		}
-		
-		//Skip error text
-		thePtr += sizeof(short);
-		thePtr += *((unsigned char*) thePtr) + 1;
-		
-		//Skip solution text
-		thePtr += *((unsigned char*) thePtr) + 1;
 	}
 	
 	return false;
@@ -149,7 +176,7 @@ static Boolean Get_ErrorText(OSErr errorID, Str255 errorText, Str255 solutionTex
 	return false;
 	DetachResource(data);
 	HLock(data);
-	found = Error_ParseErrorCodeData(*data, errorID, errorText, solutionText);
+	found = Error_ParseErrorCodeData(*data, GetHandleSize(data), errorID, errorText, solutionText);
 	DisposeHandle(data);
 	if(found)
 	return true;
@@ -160,7 +187,7 @@ static Boolean Get_ErrorText(OSErr errorID, Str255 errorText, Str255 solutionTex
 	return false;
 	DetachResource(data);
 	HLock(data);
-	found = Error_ParseErrorCodeData(*data, errorID, errorText, solutionText);
+	found = Error_ParseErrorCodeData(*data, GetHandleSize(data), errorID, errorText, solutionText);
 	DisposeHandle(data);
 	
 	//Search global - INFINITY
@@ -169,41 +196,52 @@ static Boolean Get_ErrorText(OSErr errorID, Str255 errorText, Str255 solutionTex
 	return false;
 	DetachResource(data);
 	HLock(data);
-	found = Error_ParseErrorCodeData(*data, errorID, errorText, solutionText);
+	found = Error_ParseErrorCodeData(*data, GetHandleSize(data), errorID, errorText, solutionText);
 	DisposeHandle(data);
 	
 	return found;
 }
 
+//Linux port: the texts that replace ^0 to ^3. C strings in UTF-8, as FSSpec.cName
+void ParamText(const char* param0, const char* param1, const char* param2, const char* param3)
+{
+	const char*				params[4] = {param0, param1, param2, param3};
+	long					i;
+	
+	for(i = 0; i < 4; ++i)
+	paramTexts[i] = params[i] != nil ? params[i] : "";
+}
+
+//Returns a text of the resources in UTF-8, with the texts of ParamText in it
+static std::string Error_ConvertText(ConstStr255Param text)
+{
+	std::string				source(&text[1], (unsigned char) text[0]),
+							result;
+	char*					converted = SDL_iconv_string("UTF-8", "MACINTOSH", source.c_str(), source.size() + 1);
+	size_t					i;
+	
+	if(converted != nil)
+	source = converted;
+	SDL_free(converted);
+	
+	for(i = 0; i < source.size(); ++i) {
+		if(source[i] == '\r')
+		result += '\n';
+		else if(source[i] == '^' && i + 1 < source.size() && source[i + 1] >= '0' && source[i + 1] <= '3')
+		result += paramTexts[source[++i] - '0'];
+		else
+		result += source[i];
+	}
+	
+	return result;
+}
+
 void Error_Display(short actionID, OSErr errorID, ModalFilterProcPtr eventFilterProc, Boolean fatal)
 {
-	AlertStdAlertParamRec	params;
-	short					outItemHit;
 	Str255					actionText,
 							errorText,
 							solutionText;
-	Str31					errorCode;
-	
-	//Setup dialog params
-	params.movable = true;
-	if(eventFilterProc != nil)
-	params.filterProc = NewModalFilterProc(eventFilterProc);
-	else
-	params.filterProc = NewModalFilterProc(eventFilterProc);
-	
-	//Setp buttons
-	params.helpButton = false;
-	if(fatal)
-	params.defaultText = "\004Quit";
-	else
-	params.defaultText = (StringPtr) kAlertDefaultOKText;
-	params.cancelText = nil;
-	params.otherText = nil;
-	params.defaultButton = kAlertStdAlertOKButton;
-	params.cancelButton = 0;
-	
-	//Setup window position
-	params.position = kWindowDefaultPosition;
+	std::string				message;
 	
 	//Find texts
 	actionText[0] = 0;
@@ -211,37 +249,26 @@ void Error_Display(short actionID, OSErr errorID, ModalFilterProcPtr eventFilter
 	solutionText[0] = 0;
 	
 	Get_ActionText(actionID, errorID, actionText, solutionText);
-	NumToString(errorID, errorCode);
 	Get_ErrorText(errorID, errorText, solutionText);
 	
 	if(actionText[0] == 0)
-	BlockMove("\021An error occured.", actionText, sizeof(Str255));
+	BlockMove("\021An error occured.", actionText, 18);
 	if(errorText[0] == 0)
-	BlockMove("\016Unknown error.", errorText, sizeof(Str255));
+	BlockMove("\016Unknown error.", errorText, 15);
 	
-	//Setup text #1
-	++actionText[0];
-	actionText[actionText[0]] = '\r';
-	++actionText[0];
-	actionText[actionText[0]] = '(';
-	BlockMove(&errorCode[1], &actionText[actionText[0] + 1], errorCode[0]);
-	actionText[0] += errorCode[0];
-	++actionText[0];
-	actionText[actionText[0]] = ':';
-	++actionText[0];
-	actionText[actionText[0]] = ' ';
-	BlockMove(&errorText[1], &actionText[actionText[0] + 1], errorText[0]);
-	actionText[0] += errorText[0];
-	++actionText[0];
-	actionText[actionText[0]] = ')';
+	message = Error_ConvertText(actionText) + "\n(" + std::to_string(errorID) + ": " + Error_ConvertText(errorText) + ")";
+	if(solutionText[0])
+	message += "\n\n" + Error_ConvertText(solutionText);
 	
 	//Display error dialog
 	InitCursor();
-	if(solutionText[0])
-	StandardAlert(kAlertStopAlert, actionText, solutionText, &params, &outItemHit);
-	else
-	StandardAlert(kAlertStopAlert, actionText, nil, &params, &outItemHit);
+	fprintf(stderr, "WaterRace: Action %d failed with error %d.%s\n%s\n", actionID, errorID, fatal ? " Quitting." : "", message.c_str());
+	if(!SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "WaterRace", message.c_str(), gSDLWindow))
+	fprintf(stderr, "WaterRace: no message box (%s)\n", SDL_GetError());
 	
-	if(fatal)
-	ExitToShell();
+	//Linux port: ExitToShell would report success
+	if(fatal) {
+		SDL_Quit();
+		exit(1);
+	}
 }
