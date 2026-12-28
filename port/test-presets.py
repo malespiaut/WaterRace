@@ -5,7 +5,8 @@ Usage: test-presets.py SOURCE_DIR SCRATCH_DIR
 
 Works on a copy of the tree (links to SOURCE_DIR) in SCRATCH_DIR, which it deletes first, so it never touches a build
 in use. It builds the game once per preset. Checks, with no display and none of the headless variables set:
-- cmake --preset X, cmake --build --preset X and ctest --preset X pass for debug, release and sanitize;
+- cmake --preset X, cmake --build --preset X and ctest --preset X pass for debug, release and sanitize. Only TESTS run
+  here: three more runs of the full suite take over ten minutes. The gate runs it in a debug and in a sanitize build;
 - every test that existed before #84 is registered, is not PENDING, has a timeout, does not use xvfb-run, and passes;
 - the sanitize build of the game, Pomme and the tests is instrumented, and its tests print no sanitizer report;
 - a configure that finds no Python is an error about Python;
@@ -25,7 +26,6 @@ import xml.etree.ElementTree
 from pathlib import Path
 
 TESTS = ["texture-loader", "textures", "ogl-support", "metafile", "text-engine", "terrain", "datacheck", "player", "fx"]
-SKIP = "^(presets|fresh-clone|test-driver-off)$"  # this test itself, and those that build the game again
 
 # name, shell command, PENDING, does CTest accept it
 PROBES = [
@@ -108,7 +108,7 @@ def check_preset(preset):
 	tests = registered("--preset", preset)
 	junit = scratch / "junit.xml"
 	junit.unlink(missing_ok=True)
-	step("ctest", "--preset", preset, "-E", SKIP, "--output-on-failure", "--output-junit", str(junit))
+	step("ctest", "--preset", preset, "-R", f"^({'|'.join(TESTS)})$", "--output-on-failure", "--output-junit", str(junit))
 	status = {}
 	if check(junit.exists(), f"{preset}: ctest ran no test"):
 		status = {case.get("name"): case.get("status") for case in xml.etree.ElementTree.parse(junit).iter("testcase")}
