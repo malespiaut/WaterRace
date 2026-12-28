@@ -218,4 +218,11 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   waterrace_add_test(NAME gl-preview-gl14 COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-gl.py preview
            $<TARGET_FILE:test-gl-driver> GL14)
   set_tests_properties(gl-preview-gl14 PROPERTIES TIMEOUT 600 PROCESSORS 3)
+
+  # What the game says when a data file is cut short, or when a subsystem is not ported (#90)
+  foreach(case IN ITEMS preload message subsystems)
+    waterrace_add_test(NAME gaps-${case} COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-gaps.py ${case}
+             $<TARGET_FILE:test-gl-driver> ${CMAKE_SOURCE_DIR} PENDING)
+    set_tests_properties(gaps-${case} PROPERTIES TIMEOUT 600 PROCESSORS 2)
+  endforeach()
 endif()
