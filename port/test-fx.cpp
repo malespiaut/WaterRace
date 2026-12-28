@@ -195,6 +195,7 @@ int main(int argc, char** argv)
 		return 1;
 	}
 	Matrix_Clear(&identity);
+	glDisable(GL_MULTISAMPLE);	// the reference has one sample per pixel: the sprites' edges would differ
 
 	TQATexture		*skyTexture = LoadTexture(engine, "Core/Practice Zone/sky .png", 0),
 					*spriteTexture = LoadTexture(engine, "Core/Practice Zone/Flr1.png", 8),
