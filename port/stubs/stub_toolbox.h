@@ -119,7 +119,6 @@ typedef SInt16 DITLMethod;
 
 typedef Boolean (*ModalFilterProcPtr)(DialogPtr theDialog, EventRecord* theEvent, SInt16* itemHit);
 typedef ModalFilterProcPtr ModalFilterUPP;
-ModalFilterUPP NewModalFilterProc(ModalFilterProcPtr userRoutine);
 
 DialogPtr GetNewDialog(SInt16 dialogID, void* dStorage, WindowPtr behind);
 void DisposeDialog(DialogPtr theDialog);
@@ -133,34 +132,7 @@ void SetDialogItemText(Handle item, ConstStr255Param text);
 void GetDialogItemText(Handle item, Str255 text);
 void SetDialogDefaultItem(DialogPtr theDialog, SInt16 newItem);
 void SelectDialogItemText(DialogPtr theDialog, SInt16 itemNo, SInt16 strtSel, SInt16 endSel);
-void ParamText(ConstStr255Param param0, ConstStr255Param param1, ConstStr255Param param2, ConstStr255Param param3);
-
-// --- Alert Manager ---------------------------------------------------------
-
-typedef SInt16 AlertType;
-enum
-{
-	kAlertStopAlert					= 0,
-	kAlertStdAlertOKButton			= 1
-};
-#define kAlertDefaultOKText			((ConstStr255Param) -1)
-#define kWindowDefaultPosition		0
-
-typedef struct AlertStdAlertParamRec
-{
-	Boolean				movable;
-	Boolean				helpButton;
-	ModalFilterUPP		filterProc;
-	StringPtr			defaultText;
-	StringPtr			cancelText;
-	StringPtr			otherText;
-	SInt16				defaultButton;
-	SInt16				cancelButton;
-	UInt16				position;
-} AlertStdAlertParamRec;
-
-OSErr StandardAlert(AlertType alertType, ConstStr255Param error, ConstStr255Param explanation,
-					const AlertStdAlertParamRec* alertParam, SInt16* itemHit);
+void ParamText(const char* param0, const char* param1, const char* param2, const char* param3);	// C strings in UTF-8, not Pascal strings: Error system.cp
 
 // --- List Manager (only ScreenLib.cp uses it) ------------------------------
 

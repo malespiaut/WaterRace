@@ -130,24 +130,15 @@ pascal Boolean DialogEventFilterProc(DialogPtr theDialog, EventRecord *theEvent,
 }
 #endif
 
-//Linux port: errors go to stderr, fatal ones also to a message box (PORTING.md 6.2).
-//shortcut: shows the action and error codes only; decode the 'Eact'/'Ecod' texts (Error system.cp) with byte swaps when wanted.
 void Wrapper_Error_Display(short actionID, OSErr errorID, ModalFilterProcPtr eventFilterProc, Boolean fatal)
 {
-	char					message[64];
-	
 	//Restore screen gamma
 #if __SCREEN_FADES__
 	if(mainGamma)
 	SetMonitorState(mainGamma);
 #endif
 	
-	snprintf(message, sizeof(message), "Action %d failed with error %d.", actionID, errorID);
-	fprintf(stderr, "WaterRace: %s%s\n", message, fatal ? " Quitting." : "");
-	if(fatal) {
-		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "WaterRace", message, nil);
-		ExitToShell();
-	}
+	Error_Display(actionID, errorID, eventFilterProc, fatal);
 }
 
 #if __3DFX_SCREENSHOTS__
