@@ -195,23 +195,26 @@ waterrace_add_test(NAME fx COMMAND test-fx)
 waterrace_add_test(NAME bitmap COMMAND test-bitmap)
 
 # The rendering tests again, on a strict OpenGL 1.4 driver (#89)
-foreach(test IN ITEMS ogl-support player fx bitmap)
+waterrace_add_test(NAME player-gl14 COMMAND test-player GL14)
+foreach(test IN ITEMS ogl-support fx bitmap)
   waterrace_add_test(NAME ${test}-gl14 COMMAND test-${test} GL14 PENDING)
 endforeach()
 if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   waterrace_add_test(NAME test-driver-gl14 COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-driver.py $<TARGET_FILE:WaterRace>
-           GL14 PENDING)
+           GL14)
   waterrace_add_test(NAME present-gl14 COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-present.py $<TARGET_FILE:WaterRace>
-           GL14 PENDING)
+           GL14)
   waterrace_add_test(NAME screens-gl14 COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-screens.py $<TARGET_FILE:WaterRace>
-           $<TARGET_FILE:test-flythrough> GL14 PENDING)
+           $<TARGET_FILE:test-flythrough> GL14)
   set_tests_properties(test-driver-gl14 PROPERTIES TIMEOUT 600 PROCESSORS 4)
   set_tests_properties(present-gl14 screens-gl14 PROPERTIES TIMEOUT 900 PROCESSORS 6)
 
   # The game on a driver that is too old, that reports an error or that has no multisampling, and in a 1280x960 window (#89)
   add_executable(test-gl-driver "${BOOT_SOURCE}" port/test-gl-driver.cpp)
   target_link_libraries(test-gl-driver PRIVATE WaterRaceGame)
-  foreach(case IN ITEMS version error preview multisample)
+  waterrace_add_test(NAME gl-version COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-gl.py version $<TARGET_FILE:test-gl-driver>)
+  set_tests_properties(gl-version PROPERTIES TIMEOUT 600 PROCESSORS 3)
+  foreach(case IN ITEMS error preview multisample)
     waterrace_add_test(NAME gl-${case} COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-gl.py ${case} $<TARGET_FILE:test-gl-driver>
              PENDING)
     set_tests_properties(gl-${case} PROPERTIES TIMEOUT 600 PROCESSORS 3)

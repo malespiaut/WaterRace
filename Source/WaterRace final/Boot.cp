@@ -26,6 +26,7 @@
 
 #include				<cstdio>
 #include				<cstring>
+#include				<string>
 
 #include				<SDL3/SDL.h>
 #include				<SDL3/SDL_opengl.h>
@@ -91,8 +92,7 @@ static void Boot_Error(const char* message)
 	SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "WaterRace", message, gSDLWindow);
 }
 
-// Creates the window and a GL compatibility context, then checks for GL 1.4, or GL 1.2 with
-// EXT_secondary_color and EXT_fog_coord (PORTING.md sec. 4.1). Returns true when usable.
+// Creates the window and a GL context, then checks for GL 1.4 (PORTING.md sec. 4.1). Returns true when usable.
 Boolean Boot_InitGL()
 {
 	const char*		version;
@@ -101,6 +101,7 @@ Boolean Boot_InitGL()
 					width = kWindowWidth,
 					height = kWindowHeight;
 	Boolean			ok;
+	std::string		message;
 
 	if(!SDL_Init(SDL_INIT_VIDEO)) {
 		Boot_Error(SDL_GetError());
@@ -111,13 +112,16 @@ Boolean Boot_InitGL()
 	TestDriver_GetWindowSize(&width, &height);
 #endif
 
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY);
+	// No profile: SDL then takes the driver's highest compatible version, on drivers that know no profiles too
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 1);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 4);
 	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
 
 	gSDLWindow = SDL_CreateWindow("WaterRace", width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
 	if(gSDLWindow == nil || (gGLContext = SDL_GL_CreateContext(gSDLWindow)) == nil) {
-		Boot_Error(SDL_GetError());
+		message = std::string("WaterRace could not open an OpenGL window. It needs OpenGL 1.4 or later.\n") + SDL_GetError();
+		Boot_Error(message.c_str());
 		return false;
 	}
 	SDL_GL_SetSwapInterval(1);
@@ -127,11 +131,11 @@ Boolean Boot_InitGL()
 	sscanf(version, "%d.%d", &major, &minor);
 	fprintf(stderr, "Boot: GL_VERSION %s, GL_RENDERER %s\n", version ? version : "?", (const char*) glGetString(GL_RENDERER));
 
-	ok = major > 1 || (major == 1 && minor >= 4)
-		|| (major == 1 && minor >= 2 && SDL_GL_ExtensionSupported("GL_EXT_secondary_color") && SDL_GL_ExtensionSupported("GL_EXT_fog_coord"));
-	fprintf(stderr, "Boot: GL feature check (1.4, or 1.2 + EXT_secondary_color + EXT_fog_coord) %s\n", ok ? "passed" : "FAILED");
-	if(!ok)
-	Boot_Error("OpenGL 1.4 (or 1.2 with EXT_secondary_color and EXT_fog_coord) is required.");
+	ok = major > 1 || (major == 1 && minor >= 4);
+	if(!ok) {
+		message = std::string("WaterRace needs OpenGL 1.4 or later. This computer's driver has version ") + (version ? version : "?") + ".";
+		Boot_Error(message.c_str());
+	}
 
 	return ok;
 }

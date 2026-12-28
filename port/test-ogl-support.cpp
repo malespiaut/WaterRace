@@ -444,7 +444,8 @@ int main()
 	void*				refCon;
 
 	CHECK(SDL_Init(SDL_INIT_VIDEO));
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 1);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 4);
 	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
 	SDL_Window* window = SDL_CreateWindow("test-ogl-support", 640, 480, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
 	if(window == nullptr || SDL_GL_CreateContext(window) == nullptr) {
