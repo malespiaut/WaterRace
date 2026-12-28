@@ -56,6 +56,22 @@ CharacterPreloadedData	leahCharacterData;
 
 //ROUTINES:
 
+//Linux port: Add ons and Pilots start empty, and git keeps no empty folder
+static OSErr ScanForOrCreateFolder(FSSpec* folder)
+{
+	OSErr					theError;
+	
+	theError = ScanForFolderAlias(folder);
+	if(theError != kError_FolderNotFound)
+	return theError;
+	
+	theError = DirCreate(folder->vRefNum, folder->parID, folder->cName, nil);
+	if(theError)
+	return theError;
+	
+	return ScanForFolderAlias(folder);
+}
+
 OSErr Resolve_DataFolders()
 {
 	OSErr					theError;
@@ -102,7 +118,7 @@ OSErr Resolve_DataFolders()
 	//Get add ons folder
 	addOnsFolder = dataFolder;
 	GetIndString(addOnsFolder.cName, folderFileNameResID, folderAddOns);
-	theError = ScanForFolderAlias(&addOnsFolder);
+	theError = ScanForOrCreateFolder(&addOnsFolder);
 	if(theError)
 	return theError;
 #endif
@@ -110,7 +126,7 @@ OSErr Resolve_DataFolders()
 	//Get pilots folder
 	pilotsFolder = dataFolder;
 	GetIndString(pilotsFolder.cName, folderFileNameResID, folderPilots);
-	theError = ScanForFolderAlias(&pilotsFolder);
+	theError = ScanForOrCreateFolder(&pilotsFolder);
 	if(theError)
 	return theError;
 	
