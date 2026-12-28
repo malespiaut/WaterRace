@@ -118,11 +118,19 @@ Boolean Boot_InitGL()
 	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
 
-	gSDLWindow = SDL_CreateWindow("WaterRace", width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
-	if(gSDLWindow == nil || (gGLContext = SDL_GL_CreateContext(gSDLWindow)) == nil) {
-		message = std::string("WaterRace could not open an OpenGL window. It needs OpenGL 1.4 or later.\n") + SDL_GetError();
-		Boot_Error(message.c_str());
-		return false;
+	// 4 samples per pixel, the 2x2 antialiasing that the menu previews asked RAVE for (Interface.cp), or none if the driver can't
+	for(int samples = 4; ; samples = 0) {
+		SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, samples != 0);
+		SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, samples);
+		gSDLWindow = SDL_CreateWindow("WaterRace", width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
+		if(gSDLWindow != nil && (gGLContext = SDL_GL_CreateContext(gSDLWindow)) != nil)
+		break;
+		if(samples == 0) {
+			message = std::string("WaterRace could not open an OpenGL window. It needs OpenGL 1.4 or later.\n") + SDL_GetError();
+			Boot_Error(message.c_str());
+			return false;
+		}
+		SDL_DestroyWindow(gSDLWindow);
 	}
 	SDL_GL_SetSwapInterval(1);
 	glGetError();	// SDL asks for GL_MAJOR_VERSION, which a driver below 3.0 refuses

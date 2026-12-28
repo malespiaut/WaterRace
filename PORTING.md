@@ -118,7 +118,7 @@ From `Shaders/*.cp`, `Projection Utils.h`, `Infinity.cp` and `Post FX/*.cp`:
 | `kQAZFunction_LT / None / True`, `kQAContext_NoZBuffer` | `glDepthFunc(GL_LESS)`, depth test off, `GL_ALWAYS` | 1.0 |
 | `kQATextureFilter_Fast/Mid/Best`, `kQATexture_Mipmap` | `NEAREST` / `LINEAR` / `LINEAR_MIPMAP_LINEAR`; mips built on the CPU or with `GL_GENERATE_MIPMAP` | 1.0–1.4 |
 | `QADrawBitmap` (menu background behind 3D previews) | Textured screen-space quad, `LINEAR` like the interface around it. The texture's sides are powers of two: the bitmap fills a part of it | 1.1 |
-| `kQAContext_Scale`, `BitmapScale` (low-res and 2× AA modes) | **Dropped**. Render at native resolution; add MSAA through SDL if wanted. | – |
+| `kQAContext_Scale`, `BitmapScale` (low-res and 2× AA modes) | **Dropped**. Render at native resolution, with 4x MSAA through SDL if the driver has it. | – |
 
 Uses, most first: `Infinity rendering.cp` (65 `QA*` calls), `Textures.cp` (42),
 `Infinity rendering Texture.cp` (37), `… Gouraud.cp` (28), `WaterRace final/Infinity.cp` (26),
