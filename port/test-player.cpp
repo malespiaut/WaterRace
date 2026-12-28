@@ -87,7 +87,7 @@ int main(int argc, char** argv)
 		GLint			width = 0,
 						height = 0;
 
-		if(shape->texture == kNoTexture)
+		if(shape->texture == (OSType) kNoTexture)
 		continue;
 		CHECK(shape->texturePtr != nil);
 		if(shape->texturePtr == nil)

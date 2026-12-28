@@ -6,7 +6,10 @@
 
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-function"
 #include "stb_image.h" // v2.30, unmodified copy of nothings/stb@013ac3beddff3dbffafd5177e7972067cd2b5083
+#pragma GCC diagnostic pop
 
 // Same values as Textures.h and Infinity Structures.h, which can't be included without the Mac headers
 #define				kTextureFlag_3DfxMode		(1 << 0)

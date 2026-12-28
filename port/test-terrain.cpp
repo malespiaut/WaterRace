@@ -74,7 +74,7 @@ template <class Mesh> static void CheckMesh(const Mesh* mesh, const char* kind)
 
 	printf("  %s %.*s: %ld points, %ld triangles, texture %c%c%c%c, %lu references, flags 0x%lx\n", kind, mesh->name[0], (char*) mesh->name + 1, mesh->pointCount, mesh->triangleCount,
 		(char) (mesh->texture >> 24), (char) (mesh->texture >> 16), (char) (mesh->texture >> 8), (char) mesh->texture, mesh->referenceCount, mesh->flags);
-	CHECK(mesh->name[0] > 0 && mesh->name[0] < sizeof(Str31) && mesh->flags < 0x10000);
+	CHECK(mesh->name[0] > 0 && (size_t) mesh->name[0] < sizeof(Str31) && mesh->flags < 0x10000);
 	CHECK(mesh->pointCount > 0 && mesh->triangleCount > 0 && mesh->pointList != nil && mesh->lightningList != nil && mesh->triangleList != nil);
 	CHECK(mesh->texturePtr == nil && std::isfinite(mesh->diffuse) && std::isfinite(mesh->scaleX) && mesh->scaleX > 0);
 	for(int i = 0; i < kBBSize; ++i) {

@@ -89,23 +89,23 @@ void Boot_GetWindowSize(int* width, int* height);
 void Boot_BeginFrame();
 void Boot_PresentFrame();
 
-TQAEngine* QADeviceGetFirstEngine(TQADevice* device)
+TQAEngine* QADeviceGetFirstEngine(TQADevice*)
 {
 	return &gEngine;
 }
 
-TQAEngine* QADeviceGetNextEngine(TQADevice* device, TQAEngine* engine)
+TQAEngine* QADeviceGetNextEngine(TQADevice*, TQAEngine*)
 {
 	return nil;
 }
 
-TQAError QAEngineEnable(long vendor, long engine)
+TQAError QAEngineEnable(long, long)
 {
 	return kQANoErr;
 }
 
 // Responses are written as long, the type every caller passes.
-TQAError QAEngineGestalt(TQAEngine* engine, long selector, void* response)
+TQAError QAEngineGestalt(TQAEngine*, long selector, void* response)
 {
 	switch(selector) {
 		case kQAGestalt_EngineID:			*(long*) response = kQAEngine_AppleHW;			break;
@@ -124,7 +124,7 @@ TQAError QAEngineGestalt(TQAEngine* engine, long selector, void* response)
 
 // bounds[0] is the drawing rectangle in global coordinates; with kQAContext_Scale it is shown
 // scaled into bounds[1].
-TQAError QADrawContextNew(TQADevice* device, const TQARect* bounds, void* notice, TQAEngine* engine, unsigned long flags, TQADrawContext** drawContext)
+TQAError QADrawContextNew(TQADevice*, const TQARect* bounds, void*, TQAEngine*, unsigned long flags, TQADrawContext** drawContext)
 {
 	TQADrawContext*		context = new TQADrawContext();
 	const TQARect*		display = (flags & kQAContext_Scale) ? &bounds[1] : &bounds[0];
@@ -297,7 +297,7 @@ static TQAError Texture_Upload(long flags, long pixelFormat, const TQAImage* ima
 // The method gets a memory device the size of the context: Buffer_InitializeMethod_BufferCopy copies the
 // background GWorld's sub-rect into it, which is then drawn as a bitmap; Buffer_InitializeMethod_None leaves
 // it alone, and so the colour already there.
-TQAError QARenderStart(TQADrawContext* drawContext, const TQARect* dirtyRect, void* initialContext)
+TQAError QARenderStart(TQADrawContext* drawContext, const TQARect* dirtyRect, void*)
 {
 	TQADevice		device;
 	TQAImage		image = {drawContext->width, drawContext->height, drawContext->width * 4, nil};
@@ -337,13 +337,13 @@ TQAError QARenderStart(TQADrawContext* drawContext, const TQARect* dirtyRect, vo
 
 // On the Mac the finished buffer went to the screen here: the compositor presents the frame (PORTING.md sec. 6.3).
 // shortcut: one present per context; batch them if a screen ever renders two contexts in one frame.
-TQAError QARenderEnd(TQADrawContext* drawContext, void* finalContext)
+TQAError QARenderEnd(TQADrawContext*, void*)
 {
 	Boot_PresentFrame();
 	return kQANoErr;
 }
 
-TQAError QAFlush(TQADrawContext* drawContext)
+TQAError QAFlush(TQADrawContext*)
 {
 	return kQANoErr;
 }
@@ -358,7 +358,7 @@ static void Vertex_Gouraud(const TQAVGouraud* v)
 	glVertex4f(v->x * w, v->y * w, v->z * w, w);
 }
 
-void QADrawTriGouraud(TQADrawContext* drawContext, TQAVGouraud* v0, TQAVGouraud* v1, TQAVGouraud* v2, unsigned long flags)
+void QADrawTriGouraud(TQADrawContext* drawContext, TQAVGouraud* v0, TQAVGouraud* v1, TQAVGouraud* v2, unsigned long)
 {
 	Context_Bind(drawContext);
 	glBegin(GL_TRIANGLES);
@@ -461,7 +461,7 @@ static TQAError Texture_Upload(long flags, long pixelFormat, const TQAImage* ima
 	return kQANoErr;
 }
 
-TQAError QATextureNew(TQAEngine* engine, long flags, long pixelFormat, const TQAImage* image, TQATexture** texture)
+TQAError QATextureNew(TQAEngine*, long flags, long pixelFormat, const TQAImage* image, TQATexture** texture)
 {
 	TQATexture*		newTexture = new TQATexture();
 	TQAError		theError = Texture_Upload(flags, pixelFormat, image, &newTexture->name);
@@ -478,18 +478,18 @@ TQAError QATextureNew(TQAEngine* engine, long flags, long pixelFormat, const TQA
 }
 
 // GL copies the pixels in glTexImage2D: the caller may free them right away.
-TQAError QATextureDetach(TQAEngine* engine, TQATexture* texture)
+TQAError QATextureDetach(TQAEngine*, TQATexture*)
 {
 	return kQANoErr;
 }
 
-void QATextureDelete(TQAEngine* engine, TQATexture* texture)
+void QATextureDelete(TQAEngine*, TQATexture* texture)
 {
 	glDeleteTextures(1, &texture->name);
 	delete texture;
 }
 
-TQAError QABitmapNew(TQAEngine* engine, long flags, long pixelFormat, const TQAImage* image, TQABitmap** bitmap)
+TQAError QABitmapNew(TQAEngine*, long, long pixelFormat, const TQAImage* image, TQABitmap** bitmap)
 {
 	TQABitmap*		newBitmap = new TQABitmap();
 	TQAError		theError = Texture_Upload(0, pixelFormat, image, &newBitmap->name);
@@ -507,12 +507,12 @@ TQAError QABitmapNew(TQAEngine* engine, long flags, long pixelFormat, const TQAI
 	return theError;
 }
 
-TQAError QABitmapDetach(TQAEngine* engine, TQABitmap* bitmap)
+TQAError QABitmapDetach(TQAEngine*, TQABitmap*)
 {
 	return kQANoErr;
 }
 
-void QABitmapDelete(TQAEngine* engine, TQABitmap* bitmap)
+void QABitmapDelete(TQAEngine*, TQABitmap* bitmap)
 {
 	glDeleteTextures(1, &bitmap->name);
 	delete bitmap;
