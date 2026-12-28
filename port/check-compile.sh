@@ -3,7 +3,7 @@
 # port/excluded.txt lists files skipped; port/permissive.txt lists files built with -fpermissive.
 # Usage: port/check-compile.sh [OUTDIR]
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-OUT=${1:-${SCRATCH:-/tmp}/compile}
+OUT=${1:-${SCRATCH:-${XDG_CACHE_HOME:-$HOME/.cache}/waterrace}/compile}
 mkdir -p "$OUT"
 find "$ROOT/Source" -type d | while IFS= read -r d; do printf -- '-I%s\n' "$d"; done > "$OUT/includes.txt"
 grep -v '^#' "$ROOT/port/excluded.txt" | grep . | sed "s|^|$ROOT/Source/|" > "$OUT/excluded-abs.txt"

@@ -19,7 +19,9 @@ unset DISPLAY WAYLAND_DISPLAY
 # Every commit starts from a clean tree and an empty build; ccache, if installed, keeps that fast.
 command -v ccache >/dev/null && export CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache CCACHE_NOHASHDIR=1
 
-tmp=$(mktemp -d)
+# Not /tmp: it is often a RAM disk, and a few builds fill it. The tests' temporary files follow TMPDIR too.
+export TMPDIR=${TMPDIR:-${XDG_CACHE_HOME:-$HOME/.cache}/waterrace}
+mkdir -p "$TMPDIR" && tmp=$(mktemp -d) || exit 2
 export CCACHE_BASEDIR=$tmp
 trap 'git -C "$repo" worktree remove --force "$tmp/tree" 2>/dev/null; rm -rf "$tmp"' EXIT
 git worktree add -q --detach "$tmp/tree" "$base" || exit 2
