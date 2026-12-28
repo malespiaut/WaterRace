@@ -620,24 +620,12 @@ int Game_Main() // the Mac main(); main() in Boot.cp calls it and catches ExitTo
 #if __PLAY_DEMO__
 	//Play intro
 	fprintf(stderr, "Boot: Demo_Play\n");
-	//shortcut: WATERRACE_BOOT_ONLY=1 quits here for port/check-boot.py; keep it as a boot check once Demo_Play runs (#38, #44)
-	if(getenv("WATERRACE_BOOT_ONLY") != nil)
-	ExitToShell();
-	//Linux port debug entry: Practice Zone fly-through, then quit (#47)
-	if(getenv("WATERRACE_FLYTHROUGH") != nil) {
-		theError = Demo_PracticeFlyThrough();
-		fprintf(stderr, "Boot: Demo_PracticeFlyThrough done (%d)\n", theError);
-		ExitToShell();
-	}
 	theError = Demo_Play();
 	fprintf(stderr, "Boot: Demo_Play done (%d)\n", theError);
 	if(theError) {
 		Shut_Down();
 		ExitToShell();
 	}
-	//Linux port debug entry: WATERRACE_INTRO_ONLY=1 quits after the intro for port/check-intro.py, which does not drive the interface
-	if(getenv("WATERRACE_INTRO_ONLY") != nil)
-	ExitToShell();
 #else
 #if __USE_AUDIO_CD_TRACKS__ || __USE_AUDIO_FILES__
 	GetIndString(musicsFolder.name, MusicFileNameResID, interfaceMusic);
