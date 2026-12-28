@@ -31,6 +31,7 @@
 #include				<sstream>
 #include				<map>
 #include				<algorithm>
+#include				<deque>
 #include				<strings.h>
 
 #include				<SDL3/SDL.h>
@@ -89,10 +90,11 @@ static Boolean			gFrameBegun = false,
 						gScreenshotRequested = false;
 static volatile sig_atomic_t	gSnapshotRequested = 0;
 static Boolean			gKeyDown[SDL_SCANCODE_COUNT],
-						gMouseDown = false;
+						gMouseDown = false,
+						gMousePressed = false;	// a press that Button has not returned yet
 static float			gMouseX = 0,
 						gMouseY = 0;
-static SDL_KeyboardEvent	gKeyPress;		// the first one since the last OSEventAvail; type 0 if none
+static std::deque<SDL_KeyboardEvent>	gKeyPresses;	// the ones that OSEventAvail has not returned yet
 
 //ROUTINES:
 
@@ -403,9 +405,15 @@ UInt32 Port_TickCount()
 	return Port_GetTicksNS() * 60 / SDL_NS_PER_SECOND;
 }
 
+static void Port_PumpEvents();
+
 // Each screen calls this when it starts to take input. port/check-*.py wait for the line.
+// Forgets the keys and clicks that came before: they were not meant for this screen.
 void Port_ScreenReady(const char* screen)
 {
+	Port_PumpEvents();
+	gKeyPresses.clear();
+	gMousePressed = false;
 	fprintf(stderr, "Interface: %s ready\n", screen);
 #if WATERRACE_TESTING
 	TestDriver_ScreenReady(screen);
@@ -538,8 +546,8 @@ static void Port_PumpEvents()
 	while(SDL_PollEvent(&event))
 	switch(event.type) {
 		case SDL_EVENT_KEY_DOWN:
-		if(gKeyPress.type == 0)
-		gKeyPress = event.key;
+		if(!event.key.repeat || gKeyPresses.empty())	// a key held while nobody reads must not repeat afterwards
+		gKeyPresses.push_back(event.key);
 		// fallthrough
 		case SDL_EVENT_KEY_UP:
 		gKeyDown[event.key.scancode] = event.key.down;
@@ -552,8 +560,10 @@ static void Port_PumpEvents()
 
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
 		case SDL_EVENT_MOUSE_BUTTON_UP:
-		if(event.button.button == SDL_BUTTON_LEFT)
-		gMouseDown = event.button.down;
+		if(event.button.button == SDL_BUTTON_LEFT) {
+			gMouseDown = event.button.down;
+			gMousePressed |= event.button.down;
+		}
 		break;
 
 		case SDL_EVENT_QUIT:
@@ -575,10 +585,15 @@ void Port_GetMouse(Point* mouseLoc)
 	mouseLoc->v = (short) SDL_floorf((gMouseY - (windowHeight - kWindowHeight * scale) / 2) / scale);
 }
 
+// A click that starts and ends between two calls is still seen, once.
 Boolean Port_Button()
 {
+	Boolean			down;
+
 	Port_PumpEvents();
-	return gMouseDown;
+	down = gMouseDown || gMousePressed;
+	gMousePressed = false;
+	return down;
 }
 
 Boolean PtInRect(Point pt, const Rect* r)
@@ -621,18 +636,18 @@ void Port_GetKeys(KeyMap theKeys)
 	}
 }
 
-// Reports the first key press since the last call as a keyDown/autoKey event, with the key's character (SDL keycodes
-// are ASCII for letters) and its Mac key code. The mask is ignored: the callers pass everyEvent.
-// shortcut: forgets the presses (Pomme's FlushEvents is a no-op, the callers flush right after); keep them if a caller ever relies on them staying
+// Takes the oldest key press as a keyDown/autoKey event, with the key's character (SDL keycodes are ASCII for letters)
+// and its Mac key code. The mask is ignored: the callers pass everyEvent. They call FlushEvents after each event: it is a
+// no-op in Pomme, so that the presses that came with this one stay for the next calls.
 Boolean OSEventAvail(SInt16 mask, EventRecord* theEvent)
 {
 	SDL_KeyboardEvent	key;
 
 	Port_PumpEvents();
-	key = gKeyPress;
-	gKeyPress.type = SDL_EVENT_FIRST;
-	if(key.type == 0)
+	if(gKeyPresses.empty())
 	return false;
+	key = gKeyPresses.front();
+	gKeyPresses.pop_front();
 
 	theEvent->what = key.repeat ? autoKey : keyDown;
 	theEvent->message = (key.key & charCodeMask) | (Port_MacKeyCode(key.scancode) << 8);
