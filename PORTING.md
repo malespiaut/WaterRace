@@ -401,6 +401,7 @@ licence), README. Add-Ons (`.sit`) can come later, if they use the same MetaFile
 - **Data check:** a headless mode that loads every file in `WaterRace Data/` and reports the counts, bounding boxes and texture sizes, compared with a Python dump of the same files (`tools/metadump.py`, one record per line).
 - **Render checks:** fixed-camera screenshots of each `Locations/*` file through `glReadPixels`, compared by eye with the reference. Exact pixel matches aren't expected, since RAVE's software rasterizer differs from GL.
 - **Determinism:** physics and AI use `RClock` time steps. A recorded replay should finish with the same ranking every run; use this as a regression test once replays work (P6).
+- **End to end:** `WaterRace --test-script FILE` plays the game from a script, headless, on a virtual clock and a fixed random seed (#86). `port/playscript.py` runs scripts and describes them; ctest `test-driver` uses it. The driver (`port/TestDriver.cpp`) is only in builds with `WATERRACE_TESTING`: the `debug` and `sanitize` presets.
 - Build and test with the `sanitize` preset (ASan and UBSan): `cmake --preset sanitize && cmake --build --preset sanitize && ctest --preset sanitize`. `debug` and `release` work the same way. Mis-sized reads show up as out-of-bounds accesses.
 - `tools/test_hfs2adf.py` checks the disc extraction.
 

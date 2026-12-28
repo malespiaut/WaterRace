@@ -1,0 +1,243 @@
+// Test driver (#86): WaterRace --test-script FILE plays the game from a script. port/playscript.py describes the script.
+// The script runs inside the game's own calls (event pump, presented frame), on a clock that only the game advances:
+// a run depends on nothing but the script, however fast the machine is.
+#include "TestDriver.h"
+
+#include <climits>
+#include <csignal>
+#include <cstdio>
+#include <cstdlib>
+#include <deque>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <unistd.h>
+
+#include <SDL3/SDL.h>
+
+#include "CompilerSupport/filesystem.h"
+
+extern SDL_Window* gSDLWindow;	// Boot.cp
+Boolean Boot_WriteScreenshot(const char* path);
+
+static const unsigned kDeadlineSeconds = 120;	// real time: 4 times the longest test in a sanitize build, 6 at once
+static const Uint64 kFrameNS = SDL_NS_PER_SECOND / 60;
+static const Uint64 kPollNS = 10000;	// for the loops that only read the clock or the input, and present nothing
+static const long kPressTicks = 6;	// how long a key or button stays down, then up: the menus poll once per frame
+
+struct Step	// an event to push (type 0: none), then a wait
+{
+	SDL_Event event;
+	long ticks;
+};
+
+static bool gPlaying = false;
+static std::ifstream gScript;
+static fs::path gFolder;	// where the game was started: Boot_Startup changes the working directory
+static Uint64 gNow = 0, gResumeTime = 0;
+static std::deque<Step> gSteps;
+static std::string gScreen, gAwaitedScreen, gSnapshot;	// the last two are empty when not waited for
+
+[[noreturn]] static void Fail(const std::string& message)
+{
+	fprintf(stderr, "Test script: %s\n", message.c_str());
+	SDL_Quit();
+	exit(1);
+}
+
+// The game may hang anywhere, so this can't wait for the next call.
+static void DeadlinePassed(int)
+{
+	static const char message[] = "Test script: deadline passed\n";
+
+	(void) !write(STDERR_FILENO, message, sizeof(message) - 1);
+	_exit(1);
+}
+
+bool TestDriver_Start(const char* path)
+{
+	gScript.open(path);
+	if(!gScript) {
+		fprintf(stderr, "Test script: cannot read \"%s\"\n", path);
+		return false;
+	}
+	gFolder = fs::current_path();
+	gPlaying = true;
+	SDL_srand(1);
+	signal(SIGALRM, DeadlinePassed);
+	alarm(kDeadlineSeconds);
+	return true;
+}
+
+static void AddMove(float x, float y)
+{
+	Step step = {};
+
+	step.event.motion.type = SDL_EVENT_MOUSE_MOTION;
+	step.event.motion.windowID = SDL_GetWindowID(gSDLWindow);
+	step.event.motion.x = x;
+	step.event.motion.y = y;
+	gSteps.push_back(step);
+}
+
+static void AddButton(float x, float y, bool down)
+{
+	Step step = {};
+
+	step.event.button.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+	step.event.button.windowID = SDL_GetWindowID(gSDLWindow);
+	step.event.button.button = SDL_BUTTON_LEFT;
+	step.event.button.down = down;
+	step.event.button.clicks = 1;
+	step.event.button.x = x;
+	step.event.button.y = y;
+	step.ticks = kPressTicks;
+	gSteps.push_back(step);
+}
+
+static void AddKey(SDL_Scancode scancode, SDL_Keymod mod, long ticks)
+{
+	Step step = {};
+
+	step.event.key.type = SDL_EVENT_KEY_DOWN;
+	step.event.key.windowID = SDL_GetWindowID(gSDLWindow);
+	step.event.key.scancode = scancode;
+	step.event.key.key = SDL_GetKeyFromScancode(scancode, mod, true);
+	step.event.key.mod = mod;
+	step.event.key.down = true;
+	step.ticks = ticks;
+	gSteps.push_back(step);
+
+	step.event.key.type = SDL_EVENT_KEY_UP;
+	step.event.key.down = false;
+	step.ticks = kPressTicks;
+	gSteps.push_back(step);
+}
+
+// Reads exactly these numbers, each from 0 to INT_MAX.
+template<typename... Numbers> static bool ReadNumbers(const std::string& text, Numbers&... numbers)
+{
+	std::istringstream in(text);
+
+	return (in >> ... >> numbers) && ((numbers >= 0 && numbers <= INT_MAX) && ...) && (in >> std::ws).eof();
+}
+
+static void RunCommand(const std::string& line)
+{
+	size_t space = line.find(' ');
+	std::string command = line.substr(0, space), rest = space == std::string::npos ? "" : line.substr(space + 1);
+	long x, y, ticks = kPressTicks;
+
+	fprintf(stderr, "Test script: %s\n", line.c_str());
+	if(command == "wait" && !rest.empty()) {
+		if(rest != gScreen)
+		gAwaitedScreen = rest;
+	}
+	else if(command == "ticks" && ReadNumbers(rest, ticks))
+	gSteps.push_back({{}, ticks});
+	else if(command == "move" && ReadNumbers(rest, x, y))
+	AddMove(x, y);
+	else if(command == "click" && ReadNumbers(rest, x, y)) {
+		AddMove(x, y);
+		AddButton(x, y, true);
+		AddButton(x, y, false);
+	}
+	else if(command == "key" || command == "hold") {
+		if(command == "hold") {
+			size_t last = rest.rfind(' ');	// names have spaces: "Left Shift"
+			if(last == std::string::npos || !ReadNumbers(rest.substr(last), ticks))
+			Fail("bad command");
+			rest.resize(last);
+		}
+		SDL_Scancode scancode = SDL_GetScancodeFromName(rest.c_str());
+		if(scancode == SDL_SCANCODE_UNKNOWN)
+		Fail("no key \"" + rest + "\"");
+		AddKey(scancode, SDL_KMOD_NONE, ticks);
+	}
+	else if(command == "type" && !rest.empty())
+	for(unsigned char c : rest) {
+		SDL_Keymod mod = SDL_KMOD_NONE;
+		SDL_Scancode scancode = SDL_GetScancodeFromKey(c, &mod);
+		if(scancode == SDL_SCANCODE_UNKNOWN)
+		Fail(std::string("no key types '") + (char) c + "'");
+		AddKey(scancode, mod, kPressTicks);
+	}
+	else if(command == "snapshot" && !rest.empty())
+	gSnapshot = rest;
+	else if(command == "state" && !rest.empty()) {
+		std::ofstream out(gFolder / rest);
+		out << "{\"screen\": \"" << gScreen << "\", \"ticks\": " << gNow * 60 / SDL_NS_PER_SECOND << "}\n";
+		out.close();
+		if(!out)
+		Fail("cannot write " + rest);
+	}
+	else if(command == "quit" && rest.empty())
+	ExitToShell();
+	else
+	Fail("bad command");
+}
+
+// Plays the script up to the first thing it has to wait for.
+static void RunScript()
+{
+	std::string line;
+
+	while(gPlaying && gAwaitedScreen.empty() && gSnapshot.empty() && gNow >= gResumeTime)
+	if(!gSteps.empty()) {
+		Step step = gSteps.front();
+		gSteps.pop_front();
+		if(step.event.type != 0 && !SDL_PushEvent(&step.event))
+		Fail(std::string("cannot push an event: ") + SDL_GetError());
+		gResumeTime = gNow + (step.ticks * SDL_NS_PER_SECOND + 59) / 60;
+	}
+	else if(!std::getline(gScript, line))
+	return;	// the game goes on, until it exits or the deadline passes
+	else if(!line.empty())
+	RunCommand(line);
+}
+
+bool TestDriver_GetTicksNS(Uint64* now)
+{
+	if(!gPlaying)
+	return false;
+
+	gNow += kPollNS;
+	*now = gNow;
+	return true;
+}
+
+bool TestDriver_DelayNS(Uint64 duration)
+{
+	if(!gPlaying)
+	return false;
+
+	gNow += duration;
+	return true;
+}
+
+void TestDriver_PumpEvents()
+{
+	gNow += kPollNS;
+	RunScript();
+}
+
+void TestDriver_PresentFrame()
+{
+	RunScript();
+	if(!gSnapshot.empty()) {
+		if(!Boot_WriteScreenshot((gFolder / gSnapshot).c_str()))
+		Fail("cannot write " + gSnapshot);
+		gSnapshot.clear();
+		RunScript();
+	}
+	gNow += kFrameNS;
+}
+
+void TestDriver_ScreenReady(const char* screen)
+{
+	gScreen = screen;
+	if(gScreen == gAwaitedScreen) {
+		gAwaitedScreen.clear();
+		gResumeTime = gNow + kPressTicks * kFrameNS;	// the screen first drops the keys pressed before it
+	}
+}

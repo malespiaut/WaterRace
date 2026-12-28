@@ -31,7 +31,7 @@ check() {
 	git -C "$tmp/tree" submodule foreach -q --recursive 'git checkout -q --force && git clean -qffdx' &&
 	rm -rf "$tmp/build" &&
 	# XVFB_RUN: commits before #84 use xvfb-run if they find it, and its parallel calls fail
-	cmake -S "$tmp/tree" -B "$tmp/build" -DXVFB_RUN=OFF ${CMAKE_ARGS:-} &&
+	cmake -S "$tmp/tree" -B "$tmp/build" -DXVFB_RUN=OFF -DWATERRACE_TESTING=ON ${CMAKE_ARGS:-} &&
 	cmake --build "$tmp/build" -j "$(nproc)" &&
 	ctest --test-dir "$tmp/build" -j "$(nproc)" --output-on-failure --no-tests=error --timeout 300
 }
