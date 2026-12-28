@@ -24,7 +24,6 @@
 // FSSpec against it (HostVolume directory 0).
 
 #include				<cstdio>
-#include				<csignal>
 #include				<cstdlib>
 #include				<cstring>
 #include				<vector>
@@ -63,7 +62,6 @@
 #define					kPortTextureWidth			1024		// power of two: GL 1.4 has no NPOT textures
 #define					kPortTextureHeight			512
 #define					kFadeStepNS					(10 * SDL_NS_PER_MS)	// one gamma step per 10 ms, as on the Mac
-#define					kTestFadeFrame				10
 #define					kFrameNS					(SDL_NS_PER_SECOND / 60)	// how old the picture gets while the game only waits
 
 //STRUCTURES:
@@ -84,7 +82,6 @@ extern short			mainResFileID;	// defined in main.cp
 
 SDL_Window*				gSDLWindow = nil;
 static SDL_GLContext	gGLContext = nil;
-static long				gFrameCount = 0;
 static GLuint			gPortTexture = 0,
 						gScreenTexture = 0;			// the last frame, without the fade: what the Mac's screen kept
 static int				gScreenWidth = 0,			// the window's size in that frame
@@ -93,9 +90,7 @@ static int				gScreenWidth = 0,			// the window's size in that frame
 						gScreenTextureHeight = 0;
 static Uint64			gPresentTime = 0;
 static GammaInfo		gOverlay = {0, 0, 0, 0};
-static Boolean			gFrameBegun = false,
-						gScreenshotRequested = false;
-static volatile sig_atomic_t	gSnapshotRequested = 0;
+static Boolean			gFrameBegun = false;
 static Boolean			gKeyDown[SDL_SCANCODE_COUNT],
 						gMouseDown = false,
 						gMousePressed = false;	// a press that Button has not returned yet
@@ -461,7 +456,6 @@ Boolean Boot_InitGL()
 					minor = 0,
 					width = kWindowWidth,
 					height = kWindowHeight;
-	const char*		size = getenv("WATERRACE_WINDOW_SIZE");	// debug: "WxH", e.g. 1280x720
 	Boolean			ok;
 
 	if(!SDL_Init(SDL_INIT_VIDEO)) {
@@ -469,8 +463,6 @@ Boolean Boot_InitGL()
 		return false;
 	}
 
-	if(size != nil)
-	sscanf(size, "%dx%d", &width, &height);
 #if WATERRACE_TESTING
 	TestDriver_GetWindowSize(&width, &height);
 #endif
@@ -846,30 +838,10 @@ void Boot_BeginFrame()
 	glDisable(GL_TEXTURE_2D);
 }
 
-// Debug hook: the time (1/100 s) of WATERRACE_SCREENSHOT_TIME, or -1. The player shows that time of its
-// animation and calls Boot_RequestScreenshot, so the next presented frame is written (Infinity Player.cp).
-long Boot_ScreenshotTime()
-{
-	const char*		time = getenv("WATERRACE_SCREENSHOT_TIME");
-
-	return getenv("WATERRACE_SCREENSHOT") != nil && time != nil ? atol(time) : -1;
-}
-
-void Boot_RequestScreenshot()
-{
-	gScreenshotRequested = true;
-}
-
 // The one way to the window, for QARenderEnd, the fades and the loops that wait (Port_PollEvents): keeps the frame for the
 // next one, puts the fade overlay over everything, presents it and takes the events that came meanwhile.
-// Debug hook: with WATERRACE_SCREENSHOT=path.png, frame WATERRACE_SCREENSHOT_FRAME (default 1), or the
-// frame at WATERRACE_SCREENSHOT_TIME, is written to that PNG and the game exits.
-// Debug hook: with WATERRACE_SNAPSHOT=path.png, each SIGUSR1 writes the next frame there and the game goes on.
 void Boot_PresentFrame()
 {
-	const char*		path = getenv("WATERRACE_SCREENSHOT");
-	const char*		frame = getenv("WATERRACE_SCREENSHOT_FRAME");
-
 	Boot_BeginFrame();
 
 	if(gScreenTextureWidth != 0) {
@@ -886,18 +858,6 @@ void Boot_PresentFrame()
 		glColor4f(gOverlay.red, gOverlay.green, gOverlay.blue, gOverlay.alpha);
 		Boot_DrawQuad(0, 0);
 		glDisable(GL_BLEND);
-	}
-
-	++gFrameCount;
-	if(path != nil && (Boot_ScreenshotTime() >= 0 ? gScreenshotRequested : gFrameCount == (frame != nil ? atol(frame) : 1))) {
-		Boolean written = Boot_WriteScreenshot(path);
-		fprintf(stderr, "Boot: screenshot of frame %ld %s %s\n", gFrameCount, written ? "written to" : "FAILED for", path);
-		SDL_Quit();
-		exit(written ? 0 : 1);
-	}
-	if(gSnapshotRequested) {
-		gSnapshotRequested = 0;
-		fprintf(stderr, "Boot: snapshot of frame %ld %s\n", gFrameCount, Boot_WriteScreenshot(getenv("WATERRACE_SNAPSHOT")) ? "written" : "FAILED");
 	}
 
 #if WATERRACE_TESTING
@@ -1035,25 +995,8 @@ pascal OSErr Fade1ToBlack(GDHandle theDevice, UInt16 numSteps, FadeType typeOfFa
 	return Fade1ToColor(theDevice, &black, numSteps, typeOfFade, chan, volume);
 }
 
-// P3 placeholder screen: QuickDraw paints a known pattern into the screen port, checked by
-// port/check-compositor.py: background, red top-left, green bottom-right and white centre squares.
-static void Boot_DrawTestPattern()
-{
-	RGBColor		background = {32 << 8, 64 << 8, 128 << 8},
-					red = {0xFFFF, 0, 0},
-					green = {0, 0xFFFF, 0},
-					white = {0xFFFF, 0xFFFF, 0xFFFF};
-	Rect			r;
-
-	SetPort(Pomme::Graphics::GetScreenPort());
-	SetRect(&r, 0, 0, kWindowWidth, kWindowHeight);	RGBForeColor(&background);	PaintRect(&r);
-	SetRect(&r, 0, 0, 40, 40);						RGBForeColor(&red);			PaintRect(&r);
-	SetRect(&r, 600, 440, 640, 480);				RGBForeColor(&green);		PaintRect(&r);
-	SetRect(&r, 300, 220, 340, 260);				RGBForeColor(&white);		PaintRect(&r);
-}
-
 // Boot the game on Linux: Pomme, the app's resources and the GL window. Returns 0 when ready for
-// Boot_Sequence (main.cp). Debug: WATERRACE_TEST_PATTERN=1 runs the compositor test screen instead.
+// Boot_Sequence (main.cp).
 int Boot_Startup()
 {
 	const char*		executableFolder = SDL_GetBasePath();
@@ -1082,23 +1025,7 @@ int Boot_Startup()
 	if(!Boot_InitGL())
 	return 1;
 
-	if(getenv("WATERRACE_SNAPSHOT") != nil)
-	signal(SIGUSR1, [](int) { gSnapshotRequested = 1; });
-
-	if(getenv("WATERRACE_TEST_PATTERN") == nil)
 	return 0;
-
-	// Shows the QuickDraw test pattern, fades it to black and back in at frame kTestFadeFrame,
-	// until the window closes (port/check-compositor.py).
-	Boot_DrawTestPattern();
-	StartFading(&mainGamma);
-	for(;;) {
-		Boot_PresentFrame();
-		if(gFrameCount == kTestFadeFrame) {
-			Fade1ToBlack(nil, kGammaSpeed, quadraticFade, nil, 0);
-			Fade1ToGamma(nil, mainGamma, kGammaSpeed, quadraticFade, nil, 0);
-		}
-	}
 }
 
 int Game_Main(); // main.cp
