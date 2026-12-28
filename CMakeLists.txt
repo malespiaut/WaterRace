@@ -157,6 +157,10 @@ set_tests_properties(fresh-clone PROPERTIES TIMEOUT 900 RUN_SERIAL TRUE)
 if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   waterrace_add_test(NAME test-driver COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-driver.py $<TARGET_FILE:WaterRace>)
   set_tests_properties(test-driver PROPERTIES TIMEOUT 600 PROCESSORS 4)
+
+  # One present function (#87): fades over 3D, 2D-only screens, events and quit
+  waterrace_add_test(NAME present COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-present.py $<TARGET_FILE:WaterRace> PENDING)
+  set_tests_properties(present PROPERTIES TIMEOUT 900 PROCESSORS 6)
 endif()
 
 # A build without WATERRACE_TESTING has no test driver (#86). Builds the release preset.
