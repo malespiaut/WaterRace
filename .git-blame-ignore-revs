@@ -1,0 +1,5 @@
+# Mechanical commits that git blame should skip. GitHub reads this file by itself; locally, run once:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Convert World.cp and ColorGamma to LF line endings
+ed9e893c7f41aba1ba9ef794e2561e21c13e8e2a
