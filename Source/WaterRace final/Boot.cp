@@ -367,10 +367,26 @@ OSErr PBGetCatInfo(CInfoPBRec* paramBlock, Boolean async)
 	return noErr;
 }
 
+// The game's only clock: RClock, TickCount and the frame rate limits all read it.
+Uint64 Port_GetTicksNS()
+{
+	return SDL_GetTicksNS();
+}
+
+void Port_DelayNS(Uint64 duration)
+{
+	SDL_DelayNS(duration);
+}
+
 // Clock.h's time base (OTGetTimeStamp on the Mac): time since start in 1/timeUnit seconds.
 unsigned long GetCurrentAbsoluteTime(long timeUnit)
 {
-	return SDL_GetTicksNS() * timeUnit / SDL_NS_PER_SECOND;
+	return Port_GetTicksNS() * timeUnit / SDL_NS_PER_SECOND;
+}
+
+UInt32 Port_TickCount()
+{
+	return Port_GetTicksNS() * 60 / SDL_NS_PER_SECOND;
 }
 
 // P1 check: the data-folder name comes out of STR# 129 through Pomme, and a resource read
@@ -813,7 +829,7 @@ static OSErr Boot_Fade(const GammaInfo* to, UInt16 numSteps, FadeType typeOfFade
 	soundDiff = (float) (GetVolume(chan) - volume) / (float) (numSteps + 1);
 
 	for(i = 0; i <= numSteps; ++i) {
-		startTime = SDL_GetTicksNS();
+		startTime = Port_GetTicksNS();
 
 		switch(typeOfFade) {
 			case linearFade:			which = i;											break;
@@ -831,9 +847,9 @@ static OSErr Boot_Fade(const GammaInfo* to, UInt16 numSteps, FadeType typeOfFade
 
 		Boot_PresentFrame();
 
-		elapsed = SDL_GetTicksNS() - startTime;
+		elapsed = Port_GetTicksNS() - startTime;
 		if(elapsed < SDL_US_TO_NS(kFadeStepMicroseconds))
-		SDL_DelayNS(SDL_US_TO_NS(kFadeStepMicroseconds) - elapsed);
+		Port_DelayNS(SDL_US_TO_NS(kFadeStepMicroseconds) - elapsed);
 	}
 	gOverlay = *to;
 

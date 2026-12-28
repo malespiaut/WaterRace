@@ -20,7 +20,7 @@
 
 
 #include				<fp.h>
-#include				<SDL3/SDL_timer.h>
+#include				<SDL3/SDL_stdinc.h>
 
 #include				"Infinity Structures.h"
 #include				"Infinity Error Codes.h"
@@ -459,16 +459,19 @@ long InfinityRendering_AvailableVRAM(TQAEngine* theEngine)
 	return response / 1024;
 }
 
+Uint64 Port_GetTicksNS(); // the game's clock, Boot.cp
+void Port_DelayNS(Uint64 duration);
+
 // Sleeps instead of busy-waiting; vsync (Boot.cp) may already hold the frame rate lower (PORTING.md sec. 6.3).
 void InfinityRendering_MaxFPS(float maxFPS)
 {
 	Uint64			diffTime = 1000000000.0 / maxFPS,
-					elapsed = SDL_GetTicksNS() - _lastFrameTime;
+					elapsed = Port_GetTicksNS() - _lastFrameTime;
 	
 	if(elapsed < diffTime)
-	SDL_DelayNS(diffTime - elapsed);
+	Port_DelayNS(diffTime - elapsed);
 	
-	_lastFrameTime = SDL_GetTicksNS();
+	_lastFrameTime = Port_GetTicksNS();
 }
 
 void VRAM_Clear(TextureMemoryPtr vram, TQAEngine* engine)
