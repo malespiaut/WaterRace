@@ -26,7 +26,6 @@
 #include				<cstdio>
 #include				<cstdlib>
 #include				<cstring>
-#include				<sstream>
 #include				<deque>
 
 #include				<SDL3/SDL.h>
@@ -99,93 +98,6 @@ OSErr Boot_OpenAppResources()
 
 	UseResFile(mainResFileID);
 	return noErr;
-}
-
-// Text Engine draws one built-in font for every font spec: no font is installed, callers fall back to the spec's fontID.
-void GetFNum(ConstStr255Param name, short* familyID)
-{
-	*familyID = 0;
-}
-
-// QuickDraw's Random: uniform in -32767..32767.
-short Random(void)
-{
-	return (short) (SDL_rand(65535) - 32767);
-}
-
-// DrawPicture for Pomme pictures, scaled (nearest pixel) to dstRect and clipped to the current port.
-void Port_DrawPicture(PicHandle myPicture, const Rect* dstRect)
-{
-	GrafPtr			port;
-	PixMapHandle	pixMap;
-	UInt32*			src;
-	UInt32*			dst;
-	int				portWidth,
-					portHeight,
-					srcWidth = (**myPicture).picFrame.right - (**myPicture).picFrame.left,
-					srcHeight = (**myPicture).picFrame.bottom - (**myPicture).picFrame.top,
-					dstWidth = dstRect->right - dstRect->left,
-					dstHeight = dstRect->bottom - dstRect->top,
-					x,
-					y;
-
-	if(dstWidth <= 0 || dstHeight <= 0)
-	return;
-
-	GetPort(&port);
-	pixMap = GetGWorldPixMap((GWorldPtr) port);
-	portWidth = (**pixMap).bounds.right - (**pixMap).bounds.left;
-	portHeight = (**pixMap).bounds.bottom - (**pixMap).bounds.top;
-	src = (UInt32*) (**myPicture).__pomme_pixelsARGB32;
-	dst = (UInt32*) GetPixBaseAddr(pixMap);
-
-	for(y = SDL_max(dstRect->top, 0); y < SDL_min(dstRect->bottom, portHeight); ++y)
-	for(x = SDL_max(dstRect->left, 0); x < SDL_min(dstRect->right, portWidth); ++x)
-	dst[y * portWidth + x] = src[(y - dstRect->top) * srcHeight / dstHeight * srcWidth + (x - dstRect->left) * srcWidth / dstWidth];
-
-	DamagePortRegion(dstRect);
-}
-
-// Pomme's GetPictureFromStream for a PICT held in memory (no 512-byte file header).
-PicHandle Port_NewPictureFromPICT(Ptr data, long size)
-{
-	std::istringstream				stream(std::string(data, size));
-	Pomme::Graphics::ARGBPixmap		pixmap;
-	PicHandle						thePic;
-
-	try {
-		pixmap = Pomme::Graphics::ReadPICT(stream, false);
-	}
-	catch(const std::exception& e) {
-		fprintf(stderr, "Boot: PICT not decoded (%s)\n", e.what());
-		return nil;
-	}
-
-	thePic = (PicHandle) NewHandle(sizeof(Picture) + pixmap.data.size());
-	(**thePic).picSize = -1;
-	SetRect(&(**thePic).picFrame, 0, 0, pixmap.width, pixmap.height);
-	(**thePic).__pomme_pixelsARGB32 = (Ptr) *thePic + sizeof(Picture);
-	BlockMove(pixmap.data.data(), (**thePic).__pomme_pixelsARGB32, pixmap.data.size());
-
-	return thePic;
-}
-
-// Pomme's CopyBits damages the current port, not the destination: also damage the screen port when
-// it is the destination, so the compositor uploads what was copied to the window.
-#undef CopyBits	// Pomme's from here on
-void Port_CopyBits(const PixMap* srcBits, PixMap* dstBits, const Rect* srcRect, const Rect* dstRect, short mode, void* maskRgn)
-{
-	CGrafPtr		screen = Pomme::Graphics::GetScreenPort();
-	GrafPtr			savePort;
-
-	CopyBits(srcBits, dstBits, srcRect, dstRect, mode, maskRgn);
-	if(dstBits != GetPortBitMapForCopyBits(screen))
-	return;
-
-	GetPort(&savePort);
-	SetPort(screen);
-	DamagePortRegion(dstRect);
-	SetPort(savePort);
 }
 
 // The game's only clock: RClock, TickCount and the frame rate limits all read it.
@@ -399,11 +311,6 @@ Boolean Port_Button()
 	down = gMouseDown || gMousePressed;
 	gMousePressed = false;
 	return down;
-}
-
-Boolean PtInRect(Point pt, const Rect* r)
-{
-	return pt.h >= r->left && pt.h < r->right && pt.v >= r->top && pt.v < r->bottom;
 }
 
 // Mac virtual key code of the keys the menus test (Keys.h); the event's keyCode byte.
