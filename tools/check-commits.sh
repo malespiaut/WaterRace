@@ -1,12 +1,15 @@
 #!/bin/bash
 # Checks that history is bisectable: configures, builds and tests every commit in BASE..HEAD, oldest first.
 # Usage: tools/check-commits.sh BASE [HEAD]     Extra CMake arguments go in CMAKE_ARGS.
+# The tests in LAST_ONLY build the game again themselves: they run on HEAD only, every other test on every commit.
 # Works in a temporary worktree, with no display and no sound card. Exits 1 if any commit fails.
 set -u
+LAST_ONLY='^(presets|fresh-clone)$'
 [ $# -ge 1 ] || { echo "usage: tools/check-commits.sh BASE [HEAD]" >&2; exit 2; }
 base=$1
 head=${2:-HEAD}
 commits=$(git rev-list --reverse "$base..$head") || exit 2
+last=${commits##*$'\n'}
 [ -n "$commits" ] || { echo "no commits in $base..$head" >&2; exit 2; }
 repo=$(git rev-parse --show-toplevel) || exit 2
 pomme=$(git rev-parse --path-format=absolute --git-common-dir)/modules/Pomme
@@ -25,6 +28,8 @@ reference=()
 [ -d "$pomme" ] && reference=(--reference "$pomme")
 
 check() {
+	local skip=()
+	[ "$1" = "$last" ] || skip=(-E "$LAST_ONLY")
 	git -C "$tmp/tree" checkout -q --force --detach "$1" &&
 	git -C "$tmp/tree" submodule update -q --init --recursive "${reference[@]}" &&
 	git -C "$tmp/tree" clean -qffdx &&
@@ -33,7 +38,7 @@ check() {
 	# XVFB_RUN: commits before #84 use xvfb-run if they find it, and its parallel calls fail
 	cmake -S "$tmp/tree" -B "$tmp/build" -DXVFB_RUN=OFF -DWATERRACE_TESTING=ON ${CMAKE_ARGS:-} &&
 	cmake --build "$tmp/build" -j "$(nproc)" &&
-	ctest --test-dir "$tmp/build" -j "$(nproc)" --output-on-failure --no-tests=error --timeout 300
+	ctest --test-dir "$tmp/build" -j "$(nproc)" --output-on-failure --no-tests=error --timeout 300 "${skip[@]}"
 }
 
 failed=0
