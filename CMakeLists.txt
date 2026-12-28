@@ -221,9 +221,9 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
 
   # What the game says when a data file is cut short, or when a subsystem is not ported (#90)
   foreach(case IN ITEMS preload message subsystems)
-    set(pending PENDING)
-    if(case STREQUAL "message")
-      set(pending "")
+    set(pending "")
+    if(case STREQUAL "subsystems")
+      set(pending PENDING)
     endif()
     waterrace_add_test(NAME gaps-${case} COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-gaps.py ${case}
              $<TARGET_FILE:test-gl-driver> ${CMAKE_SOURCE_DIR} ${pending})
