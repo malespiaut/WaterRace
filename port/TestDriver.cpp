@@ -3,6 +3,7 @@
 // a run depends on nothing but the script, however fast the machine is.
 #include "TestDriver.h"
 
+#include <algorithm>
 #include <climits>
 #include <csignal>
 #include <cstdio>
@@ -36,6 +37,7 @@ static fs::path gFolder;	// where the game was started: Boot_Startup changes the
 static Uint64 gNow = 0, gResumeTime = 0, gFrameNS = SDL_NS_PER_SECOND / 60;
 static std::deque<Step> gSteps;
 static std::string gScreen, gAwaitedScreen, gSnapshot;	// the last two are empty when not waited for
+static std::deque<std::string> gReadyScreens;	// since the one that the last "wait" took
 
 [[noreturn]] static void Fail(const std::string& message)
 {
@@ -129,8 +131,13 @@ static void RunCommand(const std::string& line)
 
 	fprintf(stderr, "Test script: %s\n", line.c_str());
 	if(command == "wait" && !rest.empty()) {
-		if(rest != gScreen)
-		gAwaitedScreen = rest;
+		auto ready = std::find(gReadyScreens.begin(), gReadyScreens.end(), rest);
+		if(ready == gReadyScreens.end()) {
+			gReadyScreens.clear();
+			gAwaitedScreen = rest;
+		}
+		else
+		gReadyScreens.erase(gReadyScreens.begin(), ready + 1);
 	}
 	else if(command == "ticks" && ReadNumbers(rest, ticks))
 	gSteps.push_back({{}, ticks});
@@ -245,7 +252,9 @@ void TestDriver_PresentFrame()
 void TestDriver_ScreenReady(const char* screen)
 {
 	gScreen = screen;
-	if(gScreen == gAwaitedScreen) {
+	if(gAwaitedScreen.empty())
+	gReadyScreens.push_back(gScreen);
+	else if(gScreen == gAwaitedScreen) {
 		gAwaitedScreen.clear();
 		gResumeTime = gNow + kPressTicks * SDL_NS_PER_SECOND / 60;	// the screen first drops the keys pressed before it
 	}
