@@ -9,7 +9,7 @@ Plays scripts (see playscript.py) and checks that:
 - two runs of that script write the same snapshots and state, byte for byte;
 - a held key reaches the game: it skips the intro;
 - a script that waits for a screen that never comes, one that ends while the game runs, one with an unknown command, and a
-  game that aborts, all give 1.
+  game that aborts, all give 1. The deadline ends the first two, not another error.
 Prints one line per failure. Exits 0 or 1, also on a timeout or a crash of the game. Needs Pillow, like the tools.
 """
 import signal
@@ -154,6 +154,7 @@ def check_quit(first, second):
 
 def check_elsewhere(result, unskipped):
 	ended(result, 1, "a script that ends while the game runs")
+	check("deadline passed" in result.log, "a script that ends while the game runs: not ended by the deadline", result.log)
 	check_menu(result, "still.png", False)
 	ticks(result, "still.json")
 	skipped = ticks(result, "skipped.json")
@@ -186,6 +187,7 @@ with tempfile.TemporaryDirectory(prefix="waterrace-") as tmp:
 	unskipped = check_quit(quit_1.result(), quit_2.result())
 	check_elsewhere(elsewhere.result(), unskipped)
 	ended(never.result(), 1, "a wait for a screen that never comes")
+	check("deadline passed" in never.result().log, "a wait for a screen that never comes: not ended by the deadline", never.result().log)
 	check_never(never.result(), "a wait for a screen that never comes")
 	ended(unknown.result(), 1, "an unknown command")
 	result = aborted.result()
