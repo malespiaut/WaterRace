@@ -161,6 +161,18 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   # One present function (#87): fades over 3D, 2D-only screens, events and quit
   waterrace_add_test(NAME present COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-present.py $<TARGET_FILE:WaterRace>)
   set_tests_properties(present PROPERTIES TIMEOUT 900 PROCESSORS 6)
+
+  # What the player sees from start to character screen, in two window sizes, and a flight over the Practice Zone (#88)
+  add_executable(test-flythrough "${BOOT_SOURCE}" port/test-flythrough.cpp port/TestDriver.cpp)
+  target_compile_definitions(test-flythrough PRIVATE WATERRACE_TESTING)
+  target_link_libraries(test-flythrough PRIVATE WaterRaceGame)
+  waterrace_add_test(NAME screens COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-screens.py $<TARGET_FILE:WaterRace>
+           $<TARGET_FILE:test-flythrough> PENDING)
+  set_tests_properties(screens PROPERTIES TIMEOUT 900 PROCESSORS 6)
+
+  # Boot.cp split by purpose, without the debug hooks that the test driver replaces (#88)
+  waterrace_add_test(NAME no-hooks COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-no-hooks.py ${CMAKE_SOURCE_DIR}
+           $<TARGET_FILE:WaterRace> PENDING)
 endif()
 
 # A build without WATERRACE_TESTING has no test driver (#86). Builds the release preset.

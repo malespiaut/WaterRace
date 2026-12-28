@@ -7,7 +7,7 @@ play(GAME, SCRIPT, FOLDER) writes the text SCRIPT to FOLDER/script, runs "GAME -
 - snapshots: name -> path of each .png the script wrote. state: name -> content of each .json it wrote.
 
 A script is one command per line: wait SCREEN, ticks N, click X Y, move X Y, press X Y, release X Y, key NAME, hold NAME N,
-type TEXT, burst TEXT, close, refresh N, snapshot FILE.png, state FILE.json, quit. What the tests rely on:
+type TEXT, burst TEXT, close, window W H, refresh N, snapshot FILE.png, state FILE.json, quit. What the tests rely on:
 - SCREEN is the rest of the line: "wait main menu". A relative FILE is in the directory the game was started from;
 - wait takes the next time that SCREEN gets ready and that no earlier wait has used: at once if it came while the script did
   something else (#87);
@@ -18,6 +18,8 @@ type TEXT, burst TEXT, close, refresh N, snapshot FILE.png, state FILE.json, qui
 - a state file is a JSON object with at least "screen", the name of the last screen that was ready, "ticks", the virtual time
   since the start as an integer, and "ns", the same in nanoseconds;
 - deadline N gives the game N more seconds of real time, instead of the driver's own limit: for a script that must fail;
+- window W H is only the first command: the game opens a window of that size, in pixels, instead of 640 480. The positions
+  of the mouse are in the window (#88);
 - the end of the script does not end the game: the script says quit, or makes the game exit. Otherwise the deadline ends it,
   and the exit code is 1.
 """
@@ -43,8 +45,8 @@ def copy_game(game, folder):
 	return folder / game.name
 
 
-def play(game, script, folder, timeout=400, started=None):
-	"""started: a function called with the process once it runs."""
+def play(game, script, folder, timeout=400, started=None, **variables):
+	"""started: a function called with the process once it runs. variables: more environment variables for the game."""
 	folder = Path(folder)
 	config = folder / "config"  # no preferences from another run
 	config.mkdir(parents=True)
@@ -52,7 +54,7 @@ def play(game, script, folder, timeout=400, started=None):
 	env = {name: value for name, value in os.environ.items()
 		if name not in ("DISPLAY", "WAYLAND_DISPLAY") and not name.startswith("WATERRACE_")}
 	env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", LIBGL_ALWAYS_SOFTWARE="1",
-		XDG_CONFIG_HOME=str(config), XDG_DATA_HOME=str(config))
+		XDG_CONFIG_HOME=str(config), XDG_DATA_HOME=str(config), **variables)
 	with open(folder / "log", "wb") as out:
 		process = subprocess.Popen([os.path.abspath(game), "--test-script", "script"], cwd=folder, env=env,
 			stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT)

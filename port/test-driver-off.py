@@ -68,7 +68,8 @@ for preset, expected in (("debug", "ON"), ("sanitize", "ON"), ("release", "OFF")
 	check(value == expected, f"preset {preset}: WATERRACE_TESTING is {value}, expected {expected}")
 	registered = re.search(r": test-driver$", step("ctest", "--test-dir", build, "-N"), re.MULTILINE)
 	check(bool(registered) == (expected == "ON"), f"preset {preset}: test-driver is {'' if registered else 'not '}registered")
-	compiled[preset] = {entry["file"]: entry for entry in json.loads((build / "compile_commands.json").read_text())}
+	compiled[preset] = {entry["file"]: entry for entry in json.loads((build / "compile_commands.json").read_text())
+		if not Path(entry["file"]).name.startswith("test-")}
 
 driver = sorted(compiled["debug"].keys() - compiled["release"].keys())
 if not check(driver, "the debug and release presets compile the same files: there is no driver file"):

@@ -1,0 +1,321 @@
+#!/usr/bin/env python3
+"""Acceptance test of what the debug hooks of the game used to check (#88). In a build with WATERRACE_TESTING.
+
+Usage: test-screens.py GAME FLYTHROUGH_GAME
+
+Plays scripts (see playscript.py) and checks that, in a 640x480 and in a 1280x720 window:
+- the game goes through each step of its start, in order;
+- the FT logo is "Interface PNG/128.png", then the Logo Intro plays to its end: a lit, moving model between black bars;
+- the main menu is its artwork, with Quit's "over" picture under the mouse. In the wide window the 640x480 interface is centred
+  and scaled, with black at its sides, and the mouse is where the picture is: a click on Quit ends the game with 0;
+- a fade darkens the window, black at its darkest, and the menu comes back after it;
+- a flight along the Practice Zone's camera path (test-flythrough.cpp) runs to its end, textured, with the sea and the sky, and
+  the wide picture is the 640x480 one with more at its sides.
+And at 640x480 that:
+- the New Pilot screen is its artwork with three lines of text in their colours, and Cancel goes back to the main menu;
+- the character screen shows each character, moving, with the previews of its neighbours, as the arrows go through them.
+The expected pictures are the artwork, and the previews in the MetaFiles, decoded with tools/pict2png.py.
+Prints one line per failure. Exits 0 or 1, also on a timeout or a crash of the game. Needs Pillow, like the tools.
+"""
+import struct
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageStat
+
+from playscript import copy_game, play
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import pict2png
+
+STEPS = ["Boot_Sequence", "Preference_Read", "Resolve_DataFolders", "Preload_DataFolders", "Open_DataFiles", "Screen_Init",
+	"TextEngine_Init", "InfinityPlayer_Init", "Boot_Sequence done", "Demo_Play", "Demo_Play done (0)"]
+
+SIZES = (640, 480), (1280, 720)
+SCREEN = (0, 0, 640, 480)
+LEAH = (288, 50, 640, 480)  # kLeahPosH, kLeahPosV; the character's context is the same
+BUTTONS = (0, 100)  # PICT 260, kMainButtonOffsetH and kMainButtonOffsetV
+QUIT = (0, 403)  # PICT 211, Btns 128, button 5
+MOVIE = (0, 60, 640, 420)  # Demo.cp: kMovieVOffset, kMovieHeight
+PANEL = (0, 104, 288, 326)  # PICT 300, New menu.cp
+TEXT = {  # NewMenu_DrawDisplay: the lines are centred on x = 194. The colours are those of FtDf 129
+	"name": ((130, 161, 258, 180), (250, 183, 0)),
+	"difficulty": ((130, 191, 258, 210), (255, 255, 255)),
+	"mode": ((130, 221, 258, 240), (255, 255, 255)),
+}
+DISPLAY = (10, 80, 288, 366)  # Characters Menu.cp: kDisplay_*, drawn again for each character
+PREVIEWS = ("left", (44, 116), "Dsbl", -1), ("central", (117, 117), "Enbl", 0), ("right", (222, 116), "Dsbl", 1)
+
+INTRO = range(9)  # the Logo Intro plays from tick 230 to tick 750
+FADE = range(24)
+FLIGHT = (100, 500, 900, 1300, 1700, 2100, 2500, 2850)  # 1/100 s: the path is 3000 long
+
+
+def on_window(size, x, y):
+	"""The position in the window of a point of the 640x480 interface."""
+	scale = min(size[0] / 640, size[1] / 480)
+	return f"{int((size[0] - 640 * scale) / 2 + x * scale)} {int((size[1] - 480 * scale) / 2 + y * scale)}"
+
+
+def window(size):
+	return "" if size == (640, 480) else f"window {size[0]} {size[1]}\n"
+
+
+def start_script(size):
+	return (window(size) + "refresh 20\nticks 60\nsnapshot logo.png\nticks 200\n"
+		+ "".join(f"snapshot intro-{i}.png\nticks 55\n" for i in INTRO)
+		+ f"wait main menu\nstate menu.json\nmove {on_window(size, 79, 418)}\nticks 60\nsnapshot over.png\n"
+		# The animation of Quit starts when the mouse gets there: with it, the time of the fade does not depend on Leah's random loops
+		+ f"move {on_window(size, 300, 20)}\nticks 6\nmove {on_window(size, 79, 418)}\nticks 6\nkey L\nticks 56\nrefresh 60\n"
+		+ "".join(f"snapshot fade-{i:02}.png\nticks 1\n" for i in FADE)
+		+ f"wait main menu\nticks 30\nsnapshot back.png\nclick {on_window(size, 79, 418)}\n")
+
+
+def flight_script(size):
+	"""10 frames per second are enough here."""
+	script = window(size) + "refresh 10\nwait fly-through\nstate start.json\n"
+	for before, time in zip((0, *FLIGHT), FLIGHT):
+		script += f"ticks {(time - before) * 60 // 100}\nsnapshot {time:04}.png\n"
+	return script + "wait main menu\nstate end.json\nquit\n"
+
+
+# The name blinks 90 ticks after the last key. (149, 223) is on no button. After an arrow, the character leaves and the next one
+# comes in, in up to 700 ticks.
+MENUS_SCRIPT = """refresh 20
+hold Escape 60
+wait main menu
+click 102 127
+wait new pilot
+ticks 10
+snapshot new-pilot.png
+click 70 312
+wait main menu
+click 102 127
+wait new pilot
+type test
+key Return
+wait character
+move 149 223
+ticks 180
+snapshot first.png
+ticks 60
+snapshot moved.png
+click 268 188
+ticks 750
+snapshot next.png
+move 149 223
+key Left
+ticks 750
+snapshot previous.png
+key Escape
+wait main menu
+click 79 418
+"""
+
+failures = 0
+
+
+def check(ok, message, output=""):
+	global failures
+	if not ok:
+		failures += 1
+		print("FAIL:", message)
+		for line in output.splitlines()[-6:]:
+			print("    |", line)
+		sys.stdout.flush()
+	return ok
+
+
+def shots(result, names, message):
+	"""The snapshots, or None and a failure if the game did not play the whole script."""
+	ok = check(not result.killed and result.code == 0, f"{message}: expected exit code 0, got {result.killed or result.code}", result.log)
+	ok = check("unimplemented" not in result.log and "failed with error" not in result.log, f"{message}: an error in the log", result.log) and ok
+	missing = [name for name in names if name + ".png" not in result.snapshots]
+	if ok and check(not missing, f"{message}: no {', '.join(missing)}", result.log):
+		return [Image.open(result.snapshots[name + ".png"]).convert("RGB") for name in names]
+	return None
+
+
+def picture(number):
+	return Image.open(game.parent / "WaterRace Data/Interface PNG" / f"{number}.png").convert("RGB")
+
+
+def interface(shot, message):
+	"""The part of the picture where the 640x480 interface is. Checks that the rest is black."""
+	scale = min(shot.width / 640, shot.height / 480)
+	left, top = round((shot.width - 640 * scale) / 2), round((shot.height - 480 * scale) / 2)
+	box = (left, top, shot.width - left, shot.height - top)
+	around = shot.copy()
+	around.paste((0, 0, 0), box)
+	check(around.getbbox() is None, f"{message}: the window is not black around the interface")
+	return shot.crop(box)
+
+
+def scaled(box, shot):
+	return tuple(round(value * shot.width / 640) for value in box)
+
+
+def check_artwork(shot, expected, but, message):
+	"""Compares the interface with 640x480 artwork, except in the box "but". GL scales it as Pillow's bilinear does, nearly."""
+	expected = expected.resize(shot.size, Image.BILINEAR)
+	if but:
+		but = scaled(but, shot)
+		expected.paste(shot.crop(but), but[:2])
+	difference = ImageChops.difference(shot, expected)
+	if shot.width == 640:
+		ok = difference.getbbox() is None
+	else:
+		ok = max(ImageStat.Stat(difference).mean) < 0.5 and max(high for _, high in difference.getextrema()) < 48
+	check(ok, f"{message}: not the artwork, differs in {difference.getbbox()}")
+
+
+def lit(shot, artwork, box):
+	"""How much of the box is not the artwork behind it."""
+	difference = ImageChops.difference(shot.crop(box), artwork.crop(box)).convert("L").histogram()
+	return sum(difference[16:]) / sum(difference)
+
+
+def light(shot):
+	return sum(ImageStat.Stat(shot).sum)
+
+
+def check_start(result, size):
+	message = "{}x{}".format(*size)
+	pictures = shots(result, ["logo", "over", "back", *(f"intro-{i}" for i in INTRO), *(f"fade-{i:02}" for i in FADE)], message)
+	steps = [line[6:] for line in result.log.splitlines() if line.startswith("Boot: ")]
+	steps = [step for step in steps if step in STEPS]
+	check(steps == STEPS, f"{message}: the game started with {steps}, expected {STEPS}")
+	if not pictures:
+		return
+	if not check({shot.size for shot in pictures} == {size}, f"{message}: the pictures are {pictures[0].size}"):
+		return
+	logo, over, back, *rest = pictures
+	intro, fade = rest[:len(INTRO)], rest[len(INTRO):]
+
+	artwork = Image.new("RGB", (640, 480))
+	artwork.paste(picture(128), ((640 - picture(128).width) // 2, (480 - picture(128).height) // 2))
+	check_artwork(interface(logo, f"{message}, FT logo"), artwork, None, f"{message}, FT logo")
+
+	before = None
+	for i, shot in zip(INTRO, intro):
+		shot = interface(shot, f"{message}, intro {i}")
+		movie = shot.crop(scaled(MOVIE, shot))
+		around = shot.copy()
+		around.paste((0, 0, 0), scaled(MOVIE, shot))
+		check(around.getbbox() is None, f"{message}, intro {i}: the bars above and below are not black")
+		bright = ImageChops.lighter(ImageChops.lighter(*movie.split()[:2]), movie.split()[2]).histogram()
+		check(sum(bright[49:]) > 0.01 * sum(bright), f"{message}, intro {i}: no model")
+		check(before is None or ImageChops.difference(before, movie).getbbox(), f"{message}, intro {i}: the model does not move")
+		before = movie
+	# It is 850/100 s long, after 3 fades and 2 s of logo.
+	menu = result.state.get("menu.json", {}).get("ticks", 0)
+	check(menu > 750, f"{message}: the main menu came at tick {menu}, before the end of the intro")
+
+	artwork = picture(200)
+	artwork.paste(picture(260), BUTTONS)
+	artwork.paste(picture(211), QUIT)
+	for name, shot in (("over", over), ("back", back)):
+		shot = interface(shot, f"{message}, {name}")
+		check_artwork(shot, artwork, LEAH, f"{message}, main menu with the mouse over Quit ({name})")
+		check(lit(shot, artwork.resize(shot.size, Image.BILINEAR), scaled(LEAH, shot)) > 0.05, f"{message}, {name}: Leah is not drawn")
+
+	levels = [light(shot) / light(over) for shot in fade]
+	check(0 in levels, f"{message}: no fade to black, the darkest picture has {min(levels):.0%} of the light")
+	check(any(0.2 < level < 0.8 for level in levels), f"{message}: no picture half-way through the fade")
+
+
+def check_flight(narrow, wide):
+	pictures = {}
+	for size, result in zip(SIZES, (narrow, wide)):
+		message = "flight at {}x{}".format(*size)
+		pictures[size] = shots(result, [f"{time:04}" for time in FLIGHT], message)
+		if not pictures[size]:
+			continue
+		took = result.state["end.json"]["ticks"] - result.state["start.json"]["ticks"]
+		check(took >= 1800, f"{message}: it ended after {took} ticks, the path has 1800")
+		for time, shot in zip(FLIGHT, pictures[size]):
+			if not check(shot.size == size, f"{message}, {time}: the picture is {shot.size}"):
+				continue
+			colours = shot.getcolors(1 << 24)
+			total = shot.width * shot.height
+			black = sum(count for count, colour in colours if sum(colour) < 30) / total
+			sea = sum(count for count, (r, g, b) in colours if b > r + 20 and g > r) / total
+			check(len(colours) >= 2000 and black <= 0.1 and sea >= 0.03,
+				f"{message}, {time}: {len(colours)} colours, {black:.1%} black, {sea:.1%} sea or sky")
+		for time, a, b in zip(FLIGHT[1:], pictures[size], pictures[size][1:]):
+			check(max(ImageStat.Stat(ImageChops.difference(a, b)).mean) > 12, f"{message}, {time}: the camera did not move")
+	if all(pictures.values()):
+		for time, a, b in zip(FLIGHT, *pictures.values()):
+			centre = b.crop((160, 0, 1120, 720)).resize((640, 480), Image.BILINEAR)
+			difference = sum(ImageStat.Stat(ImageChops.difference(centre, a)).mean) / 3
+			check(difference <= 12, f"flight, {time}: the centre of the wide picture is not the 640x480 one, by {difference:.1f}")
+
+
+def characters():
+	"""The preview pictures of each character, in the order of the game."""
+	found = []
+	for path in sorted((game.parent / "WaterRace Data/Characters").iterdir(), key=lambda path: path.name.lower()):
+		data = path.read_bytes()
+		table = struct.unpack_from(">I", data, 8)[0]
+		images = {}
+		for i in range(struct.unpack_from(">I", data, table)[0]):
+			tag, kind, name, size, at = struct.unpack_from(">4s4s4sII", data, table + 8 + 24 * i)
+			if tag == b"data" and kind == b"imag":
+				images[name.decode()] = pict2png.decode(data[at:at + size]).convert("RGB")
+		found.append((path.name, images))
+	return found
+
+
+def check_menus(result):
+	pictures = shots(result, ["new-pilot", "first", "moved", "next", "previous"], "menus")
+	if not pictures:
+		return
+	new_pilot, first, moved, *others = pictures
+
+	panel = picture(300).crop((0, 0, PANEL[2] - PANEL[0], PANEL[3] - PANEL[1]))
+	shown = new_pilot.crop(PANEL)
+	for name, (box, colour) in TEXT.items():
+		ink = {colour: count for count, colour in new_pilot.crop(box).getcolors(1 << 16)}.get(colour, 0)
+		check(ink >= 10, f"New Pilot: the {name} is not drawn in {colour}, {ink} pixels")
+		shown.paste(panel.crop((box[0], box[1] - PANEL[1], box[2], box[3] - PANEL[1])), (box[0], box[1] - PANEL[1]))
+	box = ImageChops.difference(shown, panel).getbbox()
+	check(box is None, f"New Pilot: the panel is not the artwork around the text, differs in {box}")
+
+	artwork, cast = picture(4000), characters()
+	for number, shot in zip((0, 1, 0), (first, *others)):
+		name = cast[number][0]
+		expected = artwork.copy()
+		for box in (DISPLAY, LEAH):
+			expected.paste(shot.crop(box), box[:2])
+		box = ImageChops.difference(shot, expected).getbbox()
+		check(box is None, f"{name}: not the artwork around the previews and the character, differs in {box}")
+		for where, (x, y), kind, offset in PREVIEWS:
+			owner, images = cast[(number + offset) % len(cast)]
+			image = images[kind]
+			difference = ImageChops.difference(shot.crop((x, y, x + image.width, y + image.height)), image)
+			# Pomme and pict2png may expand 16-bit pixels differently.
+			check(max(high for _, high in difference.getextrema()) <= 8, f"{name}: the {where} preview is not {owner}'s {kind}")
+		check(lit(shot, artwork, LEAH) > 0.05, f"{name} is not drawn")
+	check(ImageChops.difference(first.crop(LEAH), moved.crop(LEAH)).getbbox(), f"{cast[0][0]} does not move")
+	check(max(ImageStat.Stat(ImageChops.difference(first.crop(LEAH), others[0].crop(LEAH))).mean) > 1,
+		f"{cast[1][0]} looks like {cast[0][0]}")
+
+
+game, flythrough = (Path(arg).resolve() for arg in sys.argv[1:])
+with tempfile.TemporaryDirectory(prefix="waterrace-") as tmp, ThreadPoolExecutor(6) as pool:
+	def run(program, name, script):
+		return pool.submit(play, copy_game(program, Path(tmp) / name / "game"), script, Path(tmp) / name / "run")
+
+	flights = [run(flythrough, f"flight-{size[0]}", flight_script(size)) for size in SIZES]
+	starts = [run(game, f"start-{size[0]}", start_script(size)) for size in SIZES]
+	menus = run(game, "menus", MENUS_SCRIPT)
+	for size, result in zip(SIZES, starts):
+		check_start(result.result(), size)
+	check_menus(menus.result())
+	check_flight(*(result.result() for result in flights))
+
+if failures:
+	sys.exit(f"{failures} failure(s)")
+print("OK")
