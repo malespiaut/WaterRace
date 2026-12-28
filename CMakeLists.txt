@@ -171,7 +171,7 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
 
   # Boot.cp split by purpose, without the debug hooks that the test driver replaces (#88)
   waterrace_add_test(NAME no-hooks COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-no-hooks.py ${CMAKE_SOURCE_DIR}
-           $<TARGET_FILE:WaterRace> PENDING)
+           $<TARGET_FILE:WaterRace>)
 endif()
 
 # A build without WATERRACE_TESTING has no test driver (#86). Builds the release preset.
