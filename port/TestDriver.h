@@ -9,6 +9,9 @@ bool TestDriver_Start(const char* path);
 bool TestDriver_GetTicksNS(Uint64* now);
 bool TestDriver_DelayNS(Uint64 duration);
 
+// The size of the window to open: changes them only if the script starts with "window W H".
+void TestDriver_GetWindowSize(int* width, int* height);
+
 void TestDriver_PumpEvents();	// before the event queue is read: pushes the script's events
 void TestDriver_PresentFrame();	// before the buffers are swapped
 void TestDriver_ScreenReady(const char* screen);

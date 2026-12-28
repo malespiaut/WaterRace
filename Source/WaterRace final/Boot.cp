@@ -471,6 +471,9 @@ Boolean Boot_InitGL()
 
 	if(size != nil)
 	sscanf(size, "%dx%d", &width, &height);
+#if WATERRACE_TESTING
+	TestDriver_GetWindowSize(&width, &height);
+#endif
 
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY);
 	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);

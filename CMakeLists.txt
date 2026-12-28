@@ -167,7 +167,7 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   target_compile_definitions(test-flythrough PRIVATE WATERRACE_TESTING)
   target_link_libraries(test-flythrough PRIVATE WaterRaceGame)
   waterrace_add_test(NAME screens COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-screens.py $<TARGET_FILE:WaterRace>
-           $<TARGET_FILE:test-flythrough> PENDING)
+           $<TARGET_FILE:test-flythrough>)
   set_tests_properties(screens PROPERTIES TIMEOUT 900 PROCESSORS 6)
 
   # Boot.cp split by purpose, without the debug hooks that the test driver replaces (#88)
