@@ -362,7 +362,7 @@ OSErr ScoreMenu_Run()
 					Sound_PlaySFx(kSFxConfirm);
 					startTime = RClock_GetAbsoluteTime();
 					while((RClock_GetAbsoluteTime() - startTime) < kButtonDelay)
-					;
+					Port_PollEvents();
 					Interface_ButtonDraw(overButton, kNormal);
 				}
 			}

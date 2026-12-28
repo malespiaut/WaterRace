@@ -113,6 +113,7 @@ static OSErr FlyThrough()
 	CopyBits(GWBitMapPtr(bufferGWorld), GWBitMapPtr(mainWin), &winBounds, &winBounds, srcCopy, nil);
 	SetGWorld(savePort, saveDevice);
 	ReleaseResource((Handle) thePic);
+	Boot_PresentFrame();
 	
 	UseResFile(mainResFileID);
 	

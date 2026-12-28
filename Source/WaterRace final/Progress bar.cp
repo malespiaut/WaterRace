@@ -256,4 +256,5 @@ void Progress_Update(short value, short max)
 	CopyBits(GWBitMapPtr(bufferGWorld), GWBitMapPtr(mainWin), &copyRect, &copyRect, srcCopy, nil);
 	
 	SetGWorld(savePort, saveDevice);
+	Boot_PresentFrame();
 }

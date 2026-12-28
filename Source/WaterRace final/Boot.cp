@@ -64,6 +64,7 @@
 #define					kPortTextureHeight			512
 #define					kFadeStepMicroseconds		10000		// one gamma step per 10 ms, as on the Mac
 #define					kTestFadeFrame				10
+#define					kFrameNS					(SDL_NS_PER_SECOND / 60)	// how old the picture gets while the game only waits
 
 //STRUCTURES:
 
@@ -84,7 +85,13 @@ extern short			mainResFileID;	// defined in main.cp
 SDL_Window*				gSDLWindow = nil;
 static SDL_GLContext	gGLContext = nil;
 static long				gFrameCount = 0;
-static GLuint			gPortTexture = 0;
+static GLuint			gPortTexture = 0,
+						gScreenTexture = 0;			// the last frame, without the fade: what the Mac's screen kept
+static int				gScreenWidth = 0,			// the window's size in that frame
+						gScreenHeight = 0,
+						gScreenTextureWidth = 0,	// 0: the driver has no texture that large
+						gScreenTextureHeight = 0;
+static Uint64			gPresentTime = 0;
 static GammaInfo		gOverlay = {0, 0, 0, 0};
 static Boolean			gFrameBegun = false,
 						gScreenshotRequested = false;
@@ -571,6 +578,14 @@ static void Port_PumpEvents()
 	}
 }
 
+// Every place where the game waits for the player comes here: a loop that draws only in 2D, or nothing, still shows its picture.
+void Port_PollEvents()
+{
+	Port_PumpEvents();
+	if(!gFrameBegun && Port_GetTicksNS() - gPresentTime >= kFrameNS)
+	Boot_PresentFrame();
+}
+
 // GetMouse in 640x480 interface coordinates: the inverse of the letterbox above (PORTING.md sec. 6.4).
 void Port_GetMouse(Point* mouseLoc)
 {
@@ -578,7 +593,7 @@ void Port_GetMouse(Point* mouseLoc)
 					windowHeight;
 	float			scale;
 
-	Port_PumpEvents();
+	Port_PollEvents();
 	SDL_GetWindowSize(gSDLWindow, &windowWidth, &windowHeight);
 	scale = SDL_min((float) windowWidth / kWindowWidth, (float) windowHeight / kWindowHeight);
 	mouseLoc->h = (short) SDL_floorf((gMouseX - (windowWidth - kWindowWidth * scale) / 2) / scale);
@@ -590,7 +605,7 @@ Boolean Port_Button()
 {
 	Boolean			down;
 
-	Port_PumpEvents();
+	Port_PollEvents();
 	down = gMouseDown || gMousePressed;
 	gMousePressed = false;
 	return down;
@@ -627,7 +642,7 @@ void Port_GetKeys(KeyMap theKeys)
 	int				i;
 	UInt32			code;
 
-	Port_PumpEvents();
+	Port_PollEvents();
 	memset(theKeys, 0, sizeof(KeyMap));
 	for(i = 0; i <= SDL_SCANCODE_RGUI; ++i)
 	if(gKeyDown[i]) {
@@ -643,7 +658,7 @@ Boolean OSEventAvail(SInt16 mask, EventRecord* theEvent)
 {
 	SDL_KeyboardEvent	key;
 
-	Port_PumpEvents();
+	Port_PollEvents();
 	if(gKeyPresses.empty())
 	return false;
 	key = gKeyPresses.front();
@@ -658,12 +673,13 @@ Boolean OSEventAvail(SInt16 mask, EventRecord* theEvent)
 	return true;
 }
 
-// Uploads the damaged region of Pomme's screen port (ARGB32, A first in memory) to the port texture.
-static void Boot_UploadPort()
+// Uploads the damaged region of Pomme's screen port (ARGB32, A first in memory) to the port texture, and returns it in r.
+// Returns false if there is none.
+static Boolean Boot_UploadPort(Rect* damage)
 {
 	CGrafPtr		port = Pomme::Graphics::GetScreenPort();
 	GrafPtr			savePort;
-	Rect			r;
+	Rect			r = {0, 0, 0, 0};
 
 	GetPort(&savePort);
 	SetPort(port);
@@ -703,6 +719,8 @@ static void Boot_UploadPort()
 	}
 
 	SetPort(savePort);
+	*damage = r;
+	return r.left < r.right && r.top < r.bottom;
 }
 
 // Draws a quad over the current viewport, in 0..1 coordinates with y down, texture coordinates 0..s, 0..t.
@@ -739,11 +757,41 @@ static void Boot_Set2D()
 	glColor4f(1, 1, 1, 1);
 }
 
-// Starts the frame (PORTING.md sec. 6.3): clears the window and draws the interface port letterboxed into it.
-// Runs once per frame; QARenderStart calls it, so RAVE contexts draw over the interface.
+// Makes the screen texture for a window of this size. GL 1.4 needs powers of two.
+// shortcut: resizing the window loses the 3D image until the next 3D frame; scale the old one if a still screen shows it
+static void Boot_NewScreenTexture(int width, int height)
+{
+	GLint			maxSize;
+
+	gScreenWidth = width;
+	gScreenHeight = height;
+	for(gScreenTextureWidth = 1; gScreenTextureWidth < width; gScreenTextureWidth *= 2)
+	;
+	for(gScreenTextureHeight = 1; gScreenTextureHeight < height; gScreenTextureHeight *= 2)
+	;
+	glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxSize);
+	if(gScreenTextureWidth > maxSize || gScreenTextureHeight > maxSize) {
+		fprintf(stderr, "Boot: no texture for a %dx%d window, fades will not show the 3D image\n", width, height);
+		gScreenTextureWidth = 0;
+		return;
+	}
+
+	if(gScreenTexture == 0)
+	glGenTextures(1, &gScreenTexture);
+	glBindTexture(GL_TEXTURE_2D, gScreenTexture);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, gScreenTextureWidth, gScreenTextureHeight, 0, GL_BGRA, GL_UNSIGNED_BYTE, nil);
+}
+
+// Starts the frame (PORTING.md sec. 6.3) as the Mac's screen was: the last frame, and over it what the interface port
+// drew since. What is drawn last hides the rest, in 2D or 3D. Runs once per frame; QARenderStart calls it, so RAVE
+// contexts draw over the interface.
 void Boot_BeginFrame()
 {
-	Rect			interfaceRect = {0, 0, kWindowHeight, kWindowWidth};
+	const Rect		interfaceRect = {0, 0, kWindowHeight, kWindowWidth};
+	Rect			damage;
+	Boolean			damaged;
 	int				x,
 					y,
 					width,
@@ -753,18 +801,45 @@ void Boot_BeginFrame()
 	return;
 	gFrameBegun = true;
 
-	Boot_UploadPort();
+	damaged = Boot_UploadPort(&damage);
+	SDL_GetWindowSizeInPixels(gSDLWindow, &width, &height);
+	if(width != gScreenWidth || height != gScreenHeight) {
+		Boot_NewScreenTexture(width, height);
+		damage = interfaceRect;
+		damaged = true;
+	}
+	if(gScreenTextureWidth == 0) {
+		damage = interfaceRect;
+		damaged = true;
+	}
 
 	Boot_Set2D();
 	glClearColor(0, 0, 0, 1);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-	Boot_InterfaceToWindow(&interfaceRect, &x, &y, &width, &height);
-	glViewport(x, y, width, height);
 	glEnable(GL_TEXTURE_2D);
-	glBindTexture(GL_TEXTURE_2D, gPortTexture);
 	glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
-	Boot_DrawQuad((float) kWindowWidth / kPortTextureWidth, (float) kWindowHeight / kPortTextureHeight);
+
+	// A port redrawn whole replaces everything, also what a full-window context left around the letterbox.
+	if(!damaged || memcmp(&damage, &interfaceRect, sizeof(Rect)) != 0) {
+		glBindTexture(GL_TEXTURE_2D, gScreenTexture);
+		glMatrixMode(GL_PROJECTION);
+		glPushMatrix();
+		glScalef(1, -1, 1);	// glCopyTexSubImage2D keeps the bottom row first
+		glTranslatef(0, -1, 0);
+		Boot_DrawQuad((float) width / gScreenTextureWidth, (float) height / gScreenTextureHeight);
+		glPopMatrix();
+	}
+
+	if(damaged) {
+		Boot_InterfaceToWindow(&damage, &x, &y, &width, &height);
+		glScissor(x, y, width, height);
+		glEnable(GL_SCISSOR_TEST);
+		Boot_InterfaceToWindow(&interfaceRect, &x, &y, &width, &height);
+		glViewport(x, y, width, height);
+		glBindTexture(GL_TEXTURE_2D, gPortTexture);
+		Boot_DrawQuad((float) kWindowWidth / kPortTextureWidth, (float) kWindowHeight / kPortTextureHeight);
+		glDisable(GL_SCISSOR_TEST);
+	}
 	glDisable(GL_TEXTURE_2D);
 }
 
@@ -782,7 +857,8 @@ void Boot_RequestScreenshot()
 	gScreenshotRequested = true;
 }
 
-// Ends the frame: the fade overlay over everything, then presents it (QARenderEnd calls it too).
+// The one way to the window, for QARenderEnd, the fades and the loops that wait (Port_PollEvents): keeps the frame for the
+// next one, puts the fade overlay over everything, presents it and takes the events that came meanwhile.
 // Debug hook: with WATERRACE_SCREENSHOT=path.png, frame WATERRACE_SCREENSHOT_FRAME (default 1), or the
 // frame at WATERRACE_SCREENSHOT_TIME, is written to that PNG and the game exits.
 // Debug hook: with WATERRACE_SNAPSHOT=path.png, each SIGUSR1 writes the next frame there and the game goes on.
@@ -792,6 +868,12 @@ void Boot_PresentFrame()
 	const char*		frame = getenv("WATERRACE_SCREENSHOT_FRAME");
 
 	Boot_BeginFrame();
+
+	if(gScreenTextureWidth != 0) {
+		glBindTexture(GL_TEXTURE_2D, gScreenTexture);
+		glReadBuffer(GL_BACK);
+		glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, gScreenWidth, gScreenHeight);
+	}
 
 	// The gamma fade covered the whole monitor, so the overlay covers the whole window.
 	if(gOverlay.alpha > 0) {
@@ -820,6 +902,8 @@ void Boot_PresentFrame()
 #endif
 	SDL_GL_SwapWindow(gSDLWindow);
 	gFrameBegun = false;
+	gPresentTime = Port_GetTicksNS();
+	Port_PumpEvents();
 }
 
 // Gamma fades (Local ColorGamma.h) as an animated overlay. GDHandle arguments are ignored: one window.
@@ -983,7 +1067,6 @@ static void Boot_DrawTestPattern()
 // Boot_Sequence (main.cp). Debug: WATERRACE_TEST_PATTERN=1 runs the compositor test screen instead.
 int Boot_Startup()
 {
-	SDL_Event		event;
 	const char*		executableFolder = SDL_GetBasePath();
 	std::error_code	error;
 
@@ -1021,13 +1104,6 @@ int Boot_Startup()
 	Boot_DrawTestPattern();
 	StartFading(&mainGamma);
 	for(;;) {
-		while(SDL_PollEvent(&event))
-		if(event.type == SDL_EVENT_QUIT) {
-			StopFading(mainGamma, true);
-			SDL_Quit();
-			exit(0);
-		}
-
 		Boot_PresentFrame();
 		if(gFrameCount == kTestFadeFrame) {
 			Fade1ToBlack(nil, kGammaSpeed, quadraticFade, nil, 0);

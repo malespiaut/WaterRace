@@ -370,7 +370,7 @@ OSErr Credits_Display()
 					Sound_PlaySFx(kSFxConfirm);
 					startTime = RClock_GetAbsoluteTime();
 					while((RClock_GetAbsoluteTime() - startTime) < kButtonDelay)
-					;
+					Port_PollEvents();
 					Interface_ButtonDraw(overButton, kNormal);
 				}
 			}

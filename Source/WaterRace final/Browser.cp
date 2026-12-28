@@ -850,6 +850,7 @@ static OSErr Display_TerrainPreview(PilotPtr pilot, DataSetPtr dataSet)
 	imageRect.right = imageRect.left + (**waitPic).picFrame.right - (**waitPic).picFrame.left;
 	imageRect.bottom = imageRect.top + (**waitPic).picFrame.bottom - (**waitPic).picFrame.top;
 	DrawPicture(waitPic, &imageRect);
+	Boot_PresentFrame();
 	
 	//Setup fake game mode
 	gameConfig.gameMode = kGameMode_Demo;
@@ -985,6 +986,7 @@ static OSErr Display_ShipPreview(PilotPtr pilot, DataSetPtr dataSet)
 	destPoint.v += TextEngine_GetInterline();
 	TextEngine_DrawText_Left((Ptr) &shipData->description.notes[1], shipData->description.notes[0], specs[1].fontColor, pixmap, destPoint);	
 	CopyBits(GWBitMapPtr(bufferGWorld), GWBitMapPtr(mainWin), &textRect, &textRect, srcCopy, nil);
+	Boot_PresentFrame();
 	
 #if __SHOW_SPINNING_CURSOR__
 	SpinningCursor_Start();
@@ -1656,7 +1658,7 @@ static Boolean Browser_Run(OSType* gameMode, PilotPtr pilot, OSType* terrainID, 
 					Sound_PlaySFx(kSFxConfirm);
 					startTime = RClock_GetAbsoluteTime();
 					while((RClock_GetAbsoluteTime() - startTime) < kButtonDelay)
-					;
+					Port_PollEvents();
 					Interface_ButtonDraw(overButton, kNormal);
 				}
 			}

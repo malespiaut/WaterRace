@@ -201,6 +201,27 @@ int main(int argc, char** argv)
 	if(gFailures)
 	return 1;
 
+	// The background bitmap of an antialiased context (the menus) covers it to its last column and row: nothing else erases it (#87).
+	{
+		StatePtr			menu;
+		std::vector<UInt32>	white(kW * kH, 0xFFFFFFFF);
+		TQAImage			image = {kW, kH, kW * 4, (Ptr) white.data()};
+		TQABitmap*			bitmap = nil;
+		TQAVGouraud			corner = {};
+
+		corner.invW = corner.a = 1;
+		CHECK(InfinityRendering_CreateContext(nil, engine, &menu, nil, size, position, kInfinityRenderingFlag_Aliasing) == noErr);
+		CHECK(QABitmapNew(engine, kQABitmap_None, kQAPixel_RGB32, &image, &bitmap) == kQANoErr);
+		if(gFailures)
+		return 1;
+		QARenderStart(menu->drawContext, nil, nil);	// clears to black
+		QADrawBitmap(menu->drawContext, &corner, bitmap);
+		after = ReadContext();
+		CHECK(std::count(after.begin(), after.end(), 255) == (long) after.size());
+		QABitmapDelete(engine, bitmap);
+		InfinityRendering_DisposeContext(menu);
+	}
+
 	InfinityRendering_ColorClear(state, 1, 0, 1);
 	QARenderStart(state->drawContext, nil, nil);
 
