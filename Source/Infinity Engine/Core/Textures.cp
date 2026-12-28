@@ -64,7 +64,7 @@ void Texture_GetMetaFileFolder(const FSSpec* metaFile, char* folder, long size)
 	std::error_code		err;
 	
 	folder[0] = 0;
-	for(fs::recursive_directory_iterator it(dataFolder, err), end; it != end; it.increment(err)) {
+	for(fs::recursive_directory_iterator it(dataFolder, fs::directory_options::follow_directory_symlink, err), end; it != end; it.increment(err)) {
 		fs::path			path = (it->path() / metaFile->cName).lexically_normal();
 		
 		if(!it->is_directory() || !fs::is_regular_file(path))

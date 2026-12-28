@@ -19,8 +19,9 @@
  *****************************************************************************/
 
 // Linux boot path (PORTING.md sec. 6.1, P1). Replaces the Mac boot in main.cp for now.
-// The working directory is the game root: the folder that holds "WaterRace Data/" and the app's
-// resource fork. Pomme resolves every FSSpec against it (HostVolume directory 0).
+// The game root is the folder that holds "WaterRace Data/" and the app's resource fork: the executable's
+// folder, else the working directory. Boot_Startup makes it the working directory, and Pomme resolves every
+// FSSpec against it (HostVolume directory 0).
 
 #include				<cstdio>
 #include				<csignal>
@@ -301,8 +302,8 @@ OSErr ResolveAliasFile(FSSpec* theSpec, Boolean resolveChains, Boolean* targetIs
 	return noErr;
 }
 
-// Host path of a Pomme directory ID: 0 is the game root; the others are found by walking the root, as
-// ScanForFolderAlias registers a folder (the parent ID of a file inside it).
+// Host path of a Pomme directory ID: 0 is the game root; the others are found by walking the data folder, as
+// ScanForFolderAlias registers a folder (the parent ID of a file inside it). The build links to the folders.
 static fs::path Port_DirectoryPath(long dirID)
 {
 	static std::map<long, fs::path>		paths;
@@ -311,7 +312,7 @@ static fs::path Port_DirectoryPath(long dirID)
 	if(dirID == 0)
 	return fs::current_path();
 	if(paths.count(dirID) == 0)
-	for(auto& entry : fs::recursive_directory_iterator(fs::current_path(), error))
+	for(auto& entry : fs::recursive_directory_iterator(fs::current_path() / kDataFolderName, fs::directory_options::follow_directory_symlink, error))
 	if(entry.is_directory())
 	paths[Pomme::Files::HostPathToFSSpec(entry.path() / "_").parID] = entry.path();
 
@@ -865,6 +866,14 @@ static void Boot_DrawTestPattern()
 int Boot_Startup()
 {
 	SDL_Event		event;
+	const char*		executableFolder = SDL_GetBasePath();
+	std::error_code	error;
+
+	if(executableFolder != nil && fs::is_directory(fs::path(executableFolder) / kDataFolderName, error)) {
+		fs::current_path(executableFolder, error);
+		if(error)
+		fprintf(stderr, "Boot: cannot use the data in \"%s\" (%s)\n", executableFolder, error.message().c_str());
+	}
 
 	Pomme::Init();
 
