@@ -80,6 +80,21 @@ add_executable(WaterRace "${BOOT_SOURCE}")
 target_link_libraries(WaterRace PRIVATE WaterRaceGame)
 
 enable_testing()
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+# waterrace_add_test(NAME name COMMAND command [arg...] [PENDING]): add_test() with no display, no sound card and a timeout.
+# PENDING marks a test for behaviour that does not exist yet: CTest then expects it to fail, and fails if it passes.
+# Such a test must exit with 1. CTest does not take a crash or a timeout as the expected failure.
+function(waterrace_add_test)
+  cmake_parse_arguments(PARSE_ARGV 0 arg "PENDING" "NAME" "")
+  add_test(NAME ${arg_NAME} ${arg_UNPARSED_ARGUMENTS})
+  set_tests_properties(${arg_NAME} PROPERTIES
+    TIMEOUT 300
+    WILL_FAIL ${arg_PENDING}
+    ENVIRONMENT "SDL_VIDEO_DRIVER=offscreen;SDL_AUDIO_DRIVER=dummy;LIBGL_ALWAYS_SOFTWARE=1"
+    ENVIRONMENT_MODIFICATION "DISPLAY=unset:;WAYLAND_DISPLAY=unset:")
+endfunction()
+
 foreach(test IN ITEMS texture-loader textures ogl-support metafile text-engine terrain datacheck player fx)
   add_executable(test-${test} port/test-${test}.cpp)
   target_compile_definitions(test-${test} PRIVATE "WATERRACE_ROOT=\"${CMAKE_SOURCE_DIR}\""
@@ -88,54 +103,39 @@ foreach(test IN ITEMS texture-loader textures ogl-support metafile text-engine t
 endforeach()
 
 # PNG texture loader
-add_test(NAME texture-loader COMMAND test-texture-loader)
+waterrace_add_test(NAME texture-loader COMMAND test-texture-loader)
 
 # Headless Textures.cp test: real MetaFiles -> Texture_NewFromCompressedTexture -> TQAImage chain vs manifest.json
-add_test(NAME textures COMMAND test-textures)
+waterrace_add_test(NAME textures COMMAND test-textures)
 
-# OGL_Support.cp test: RAVE Gouraud triangles, meshes, lines and real textures on GL, checked per pixel. Needs a display (xvfb-run).
-find_program(XVFB_RUN xvfb-run)
-if(XVFB_RUN)
-  add_test(NAME ogl-support COMMAND ${XVFB_RUN} -a $<TARGET_FILE:test-ogl-support>)
-else()
-  add_test(NAME ogl-support COMMAND test-ogl-support)
-endif()
+# OGL_Support.cp test: RAVE Gouraud triangles, meshes, lines and real textures on GL, checked per pixel.
+waterrace_add_test(NAME ogl-support COMMAND test-ogl-support)
 
 # MetaFile Read.cp test: Logo Intro tag table and its 16 shapes read from the big-endian layout (PORTING.md 5.2)
-add_test(NAME metafile COMMAND test-metafile)
+waterrace_add_test(NAME metafile COMMAND test-metafile)
 
 # Text Engine.cp test (#64): text lines on 32-bit pixels in a 32-bit colour, checked per pixel
-add_test(NAME text-engine COMMAND test-text-engine)
+waterrace_add_test(NAME text-engine COMMAND test-text-engine)
 
 # Practice Zone load test (#45): Terrain, TerrainMesh, SeaMesh, View and the texture lists read from the big-endian layout
-add_test(NAME terrain COMMAND test-terrain)
+waterrace_add_test(NAME terrain COMMAND test-terrain)
 
 # P4 data check (#70): every MetaFile through the game's loaders under ASan/UBSan, dump diffed against tools/metadump.py
 target_compile_options(test-datacheck PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all)
 target_link_options(test-datacheck PRIVATE -fsanitize=address,undefined)
-find_package(Python3 COMPONENTS Interpreter)
-if(Python3_FOUND)
-  add_test(NAME datacheck COMMAND sh -c "\"$1\" tools/metadump.py 'WaterRace Data' > \"$3/metadump.txt\" && \"$2\" > \"$3/datacheck.txt\" && diff \"$3/metadump.txt\" \"$3/datacheck.txt\""
-           sh ${Python3_EXECUTABLE} $<TARGET_FILE:test-datacheck> ${CMAKE_CURRENT_BINARY_DIR} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-  # the loaders' callers own what they return; the test keeps it all
-  set_tests_properties(datacheck PROPERTIES ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0")
-  # The build itself (#84): presets, registered tests, waterrace_add_test(). Builds the game once per preset.
-  # Pending: remove WILL_FAIL once the behaviour exists.
-  add_test(NAME presets COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-presets.py ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}/presets)
-  set_tests_properties(presets PROPERTIES TIMEOUT 1200 RUN_SERIAL TRUE WILL_FAIL TRUE)
-endif()
+waterrace_add_test(NAME datacheck COMMAND sh -c "\"$1\" tools/metadump.py 'WaterRace Data' > \"$3/metadump.txt\" && \"$2\" > \"$3/datacheck.txt\" && diff \"$3/metadump.txt\" \"$3/datacheck.txt\""
+         sh ${Python3_EXECUTABLE} $<TARGET_FILE:test-datacheck> ${CMAKE_CURRENT_BINARY_DIR} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+# the loaders' callers own what they return; the test keeps it all
+set_property(TEST datacheck APPEND PROPERTY ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0")
+
+# The build itself (#84): presets, registered tests, waterrace_add_test(). Builds the game once per preset.
+# Pending: remove WILL_FAIL once the behaviour exists.
+add_test(NAME presets COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-presets.py ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}/presets)
+set_tests_properties(presets PROPERTIES TIMEOUT 1200 RUN_SERIAL TRUE WILL_FAIL TRUE)
 
 # Logo Intro load test (#43): InfinityPlayer_LoadAnimation with the default texture set, on GL
-if(XVFB_RUN)
-  add_test(NAME player COMMAND ${XVFB_RUN} -a $<TARGET_FILE:test-player>)
-else()
-  add_test(NAME player COMMAND test-player)
-endif()
+waterrace_add_test(NAME player COMMAND test-player)
 
 # FX shaders on GL (#46): sky, sprite, particle bursts, lens, wireframe and Post FX lens flare through the engine's shaders,
-# checked against a software composite of the submitted quads; writes fx-scene.png. Needs a display (xvfb-run).
-if(XVFB_RUN)
-  add_test(NAME fx COMMAND ${XVFB_RUN} -a $<TARGET_FILE:test-fx>)
-else()
-  add_test(NAME fx COMMAND test-fx)
-endif()
+# checked against a software composite of the submitted quads; writes fx-scene.png.
+waterrace_add_test(NAME fx COMMAND test-fx)
