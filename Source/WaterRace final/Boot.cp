@@ -389,6 +389,12 @@ UInt32 Port_TickCount()
 	return Port_GetTicksNS() * 60 / SDL_NS_PER_SECOND;
 }
 
+// Each screen calls this when it starts to take input. port/check-*.py wait for the line.
+void Port_ScreenReady(const char* screen)
+{
+	fprintf(stderr, "Interface: %s ready\n", screen);
+}
+
 // P1 check: the data-folder name comes out of STR# 129 through Pomme, and a resource read
 // through Get1Resource returns data. Returns true when both hold.
 Boolean Boot_CheckResources()

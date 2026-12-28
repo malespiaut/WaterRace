@@ -180,6 +180,7 @@ OSErr ChampionMenu_Run()
 	
 	SetPort(mainWin);
 	InitCursor();
+	Port_ScreenReady("champion");
 	while(run) {
 		if(InfinityPlayer_RunAsync(kPlayer_DefaultMaxFPS)) {
 			InfinityPlayer_PlayAnimation(GetRandomLoop());

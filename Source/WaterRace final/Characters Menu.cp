@@ -364,7 +364,7 @@ OSErr CharacterMenu_Run(OSType* characterID)
 #if !__SHOW_SPINNING_CURSOR__
 	InitCursor();
 #endif
-	fprintf(stderr, "Interface: character menu ready\n"); //port/check-characters.py waits for it
+	Port_ScreenReady("character");
 	while(run) {
 		if(InfinityPlayer_RunAsync(kPlayer_DefaultMaxFPS))
 		InfinityPlayer_PlayAnimation(GetRandomLoop());

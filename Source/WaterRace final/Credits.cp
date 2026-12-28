@@ -248,6 +248,7 @@ OSErr Credits_Display()
 	startTime = RClock_GetAbsoluteTime();
 	SetPort(mainWin);
 	InitCursor();
+	Port_ScreenReady("credits");
 	while(run) {
 		//Scroll text
 		if(textPoint.v > -creditsTextHeight) {

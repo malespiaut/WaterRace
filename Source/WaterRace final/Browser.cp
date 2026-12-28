@@ -1376,6 +1376,7 @@ static Boolean Browser_Run(OSType* gameMode, PilotPtr pilot, OSType* terrainID, 
 	
 	SetPort(mainWin);
 	InitCursor();
+	Port_ScreenReady("browser");
 	while(run) {
 		GetMouse(&mouse);
 		

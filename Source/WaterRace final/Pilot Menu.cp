@@ -404,6 +404,7 @@ Boolean PilotMenu_Run(Str63 name)
 	
 	SetPort(mainWin);
 	InitCursor();
+	Port_ScreenReady("load pilot");
 	while(run) {
 		GetMouse(&mouse);
 		
