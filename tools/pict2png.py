@@ -3,7 +3,7 @@
 The mask region of the *Rgn opcodes is skipped (the image is decoded whole).
 
 Usage: pict2png.py FILE.pict OUT.png
-       pict2png.py FORK.rsrc_fork ID OUT.png    (PICT resource ID from a raw resource fork)
+       pict2png.py FORK ID OUT.png    (PICT resource ID from a resource fork: AppleDouble NAME.rsrc or raw NAME.rsrc_fork)
 Unsupported opcodes/codecs are logged to stderr and exit status is 1.
 """
 import io
@@ -165,6 +165,19 @@ def decode(d):
     raise PictError("truncated PICT")
 
 
+def read_fork(path):
+    """The resource fork in an AppleDouble file (entry 2), or the whole file if it is a raw fork."""
+    with open(path, "rb") as f:
+        d = f.read()
+    if d[:4] != b"\x00\x05\x16\x07":
+        return d
+    for i in range(struct.unpack(">H", d[24:26])[0]):
+        entry, pos, size = struct.unpack(">3I", d[26 + 12 * i:38 + 12 * i])
+        if entry == 2:
+            return d[pos:pos + size]
+    raise PictError("no resource fork in the AppleDouble file")
+
+
 def resource(fork, rtype, rid):
     do, mo, _dl, ml = struct.unpack(">4I", fork[:16])
     m = fork[mo:mo + ml]
@@ -188,7 +201,7 @@ def main(argv):
         if len(argv) == 3:
             blob = open(argv[1], "rb").read()
         elif len(argv) == 4:
-            blob = resource(open(argv[1], "rb").read(), b"PICT", int(argv[2]))
+            blob = resource(read_fork(argv[1]), b"PICT", int(argv[2]))
         else:
             print(__doc__, file=sys.stderr)
             return 2

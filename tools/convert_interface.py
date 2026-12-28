@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Convert every PICT in a raw resource fork (Interface.rsrc_fork menu artwork) to PNG (see PORTING.md 5.3).
+"""Convert every PICT in a resource fork (Interface.rsrc menu artwork) to PNG (see PORTING.md 5.3).
 
-Usage: convert_interface.py [--argb] FORK.rsrc_fork OUT_DIR
+Usage: convert_interface.py [--argb] FORK OUT_DIR
 Writes OUT_DIR/<id>.png and merges them into OUT_DIR/manifest.json ([{id, name, width, height, png}]). Failures go to stderr, exit 1.
+FORK is an AppleDouble file (NAME.rsrc) or a raw fork (NAME.rsrc_fork).
 --argb (app-fork textures: Post FX, World.cp turbo/joker/wake, Texture_NewARGB32TextureFromPictResource): keep the PICT's alpha plane.
 """
 import json
@@ -39,7 +40,7 @@ def main(argv):
     if len(argv) != 3:
         print(__doc__, file=sys.stderr)
         return 2
-    fork, out = open(argv[1], "rb").read(), argv[2]
+    fork, out = pict2png.read_fork(argv[1]), argv[2]
     os.makedirs(out, exist_ok=True)
     manifest, fails = [], 0
     for rid, name, d in sorted(picts(fork)):

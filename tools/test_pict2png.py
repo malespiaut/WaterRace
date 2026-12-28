@@ -7,7 +7,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pict2png as P
 
-DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "WaterRace Data", "Interface.rsrc_fork")
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "WaterRace Data", "Interface.rsrc")
 
 
 def synth(packtype, pixsize, cmpcount, rows, w, h):
@@ -44,7 +44,7 @@ except P.PictError:
     pass
 
 if os.path.exists(DATA):  # real data: one 0x9A (16-bit) and one 0x8200 jpeg
-    fork = open(DATA, "rb").read()
+    fork = P.read_fork(DATA)
     assert P.decode(P.resource(fork, b"PICT", 6000)).size == (640, 480)
     assert P.decode(P.resource(fork, b"PICT", 5020)).size == (640, 424)
     assert P.decode(P.resource(fork, b"PICT", 301)).size == (288, 225)  # 0x98

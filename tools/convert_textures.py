@@ -63,7 +63,7 @@ def main(argv):
     manifest, fails, used = [], 0, set()
     for root, _dirs, files in sorted(os.walk(data)):
         for fn in sorted(files):
-            if fn.endswith(".rsrc_fork"):
+            if fn.endswith(".rsrc"):
                 continue
             path = os.path.join(root, fn)
             rel = os.path.relpath(path, data)

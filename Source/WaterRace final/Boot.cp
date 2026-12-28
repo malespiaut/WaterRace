@@ -335,7 +335,7 @@ OSErr PBGetCatInfo(CInfoPBRec* paramBlock, Boolean async)
 	return fnfErr;
 	for(auto& entry : fs::directory_iterator(folder, error)) {
 		std::string name = entry.path().filename().string();
-		if(name[0] != '.' && name.size() <= 31 && entry.path().extension() != ".rsrc" && entry.path().extension() != ".rsrc_fork")
+		if(name[0] != '.' && name.size() <= 31 && entry.path().extension() != ".rsrc")
 		names.push_back(name);
 	}
 	if(fpb->ioFDirIndex > (long) names.size())
