@@ -460,7 +460,7 @@ long InfinityRendering_AvailableVRAM(TQAEngine* theEngine)
 	return response / 1024;
 }
 
-Uint64 Port_GetTicksNS(); // the game's clock, Boot.cp
+Uint64 Port_GetTicksNS(); // the game's clock, Port Events.cp
 void Port_DelayNS(Uint64 duration);
 
 // Sleeps instead of busy-waiting; vsync (Boot.cp) may already hold the frame rate lower (PORTING.md sec. 6.3).

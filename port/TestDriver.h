@@ -1,4 +1,5 @@
-// Test driver (#86), only in a build with WATERRACE_TESTING. Boot.cp calls it; the calls do nothing until a script starts.
+// Test driver (#86), only in a build with WATERRACE_TESTING. Boot.cp, Port Events.cp and Port Screen.cp call it.
+// The calls do nothing until a script starts.
 #pragma once
 #include <SDL3/SDL_stdinc.h>
 

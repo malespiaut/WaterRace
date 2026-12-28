@@ -29,7 +29,7 @@ void QATextureDelete(TQAEngine*, TQATexture*) {}
 TQAError QABitmapNew(TQAEngine*, long, long, const TQAImage*, TQABitmap**) { return kQANoErr; }
 TQAError QABitmapDetach(TQAEngine*, TQABitmap*) { return kQANoErr; }
 void QABitmapDelete(TQAEngine*, TQABitmap*) {}
-// Game-side definitions (Boot.cp, link-stubs.cpp) not linked here
+// Game-side definitions (Port Resources.cp, link-stubs.cpp) not linked here
 OSErr ResolveAliasFile(FSSpec*, Boolean, Boolean* targetIsFolder, Boolean* wasAliased) { *targetIsFolder = *wasAliased = false; return noErr; }
 OSErr MemError(void) { return memFullErr; }
 

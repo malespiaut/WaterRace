@@ -18,13 +18,13 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111, USA.
  *****************************************************************************/
 
-// Linux boot path (PORTING.md sec. 6.1, P1). Replaces the Mac boot in main.cp for now.
+// Linux start-up and main() (PORTING.md sec. 6.1). Replaces the Mac boot in main.cp. The rest of the platform code is in
+// Port Events.cp, Port Screen.cp, Port QuickDraw.cp and Port Resources.cp.
 // The game root is the folder that holds "WaterRace Data/" and the app's resource fork: the executable's
 // folder, else the working directory. Boot_Startup makes it the working directory, and Pomme resolves every
 // FSSpec against it (HostVolume directory 0).
 
 #include				<cstdio>
-#include				<cstdlib>
 #include				<cstring>
 
 #include				<SDL3/SDL.h>

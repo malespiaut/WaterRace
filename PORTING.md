@@ -210,7 +210,7 @@ Other notes:
 - `MetaFile Write.cp` is for the editor tools. Leave it out of the game build.
 - **Preferences, pilot and replay files** (`Preferences.cp:398`, `Pilots.cp:158`, `Replay.cp:144`) write raw structs with `FSWrite`. Give them an explicit field-by-field format in the preferences directory, as CroMagRally did with its generic user-file routines. Old Mac saves can be ignored.
 - `(unsigned long)` pointer stores (`Infinity rendering.cp:694,697`) work on LP64 Linux, since `unsigned long` is 64-bit there. Note them and move on.
-- *Status:* `Data Files.cp` swaps `trds`, `shds` and `chds` with a size check each (their `long`s are `SInt32`); `PBGetCatInfo` (Boot.cp) lists host folders, so Locations/Ships/Characters are scanned; character previews (`imag`, PICT `0x9A`) are decoded by Pomme at preload (#49). Ship and terrain previews stay raw PICT (some are QuickTime JPEG).
+- *Status:* `Data Files.cp` swaps `trds`, `shds` and `chds` with a size check each (their `long`s are `SInt32`); `PBGetCatInfo` (Port Resources.cp) lists host folders, so Locations/Ships/Characters are scanned; character previews (`imag`, PICT `0x9A`) are decoded by Pomme at preload (#49). Ship and terrain previews stay raw PICT (some are QuickTime JPEG).
 - *P4 status (#70):* `port/test-datacheck` (ctest `datacheck`, under ASan and UBSan in the `sanitize` preset) loads all 31 MetaFiles through the game's loaders: every megaobject, the terrain, texture sets and lists, views, camera positions and layout, previews, and the `trds`/`shds`/`chds`/`imag`/`vers` data subtags. Every load returns `noErr`, ASan/UBSan stay silent, and its dump matches `tools/metadump.py` byte for byte. No read site needed a fix. `shpp`, `lcpy` and `snd ` are not loaded by the test.
 
 ### 5.3 Textures and images: convert once
@@ -266,6 +266,11 @@ handler, and so on) with a `Boot.cpp`-style entry point. That is the path CroMag
 in "Refresh Boot.cpp". The CD-protection code (`CD Protection.h`) is removed; the game
 doesn't need the disc at runtime.
 
+*Status:* `Boot.cp` has start-up and `main()` only (#88). The rest of the port's platform code is next to it, by purpose:
+`Port Events.cp` (clock, mouse, keyboard), `Port Screen.cp` (compositor, fades), `Port QuickDraw.cp` and
+`Port Resources.cp` (resources, folders). They share `Boot.h`. The game reads no debug variables: the test driver (§8) does
+what those did.
+
 ### 6.2 Dialogs and screens
 
 `GetNewDialog`/`ModalDialog`/`SetDialogItem*` in `Preferences.cp` (largest),
@@ -288,7 +293,7 @@ with a rotating ship preview. Each frame:
 3. Render every RAVE context drawn this frame into its own viewport and scissor, mapped from interface coordinates to window pixels. During a race the game context fills the window.
 4. Draw the gamma-fade overlay, then `SDL_GL_SwapWindow`.
 
-*Status:* `Boot_PresentFrame` (Boot.cp) is the only way to the window (#87). It keeps each frame in a texture, before the
+*Status:* `Boot_PresentFrame` (Port Screen.cp) is the only way to the window (#87). It keeps each frame in a texture, before the
 fade, and the next frame starts from it, with what the port drew since on top. `QARenderEnd`, the fades and
 `Port_PollEvents` (`Button`, `GetMouse`, `GetKeys`, `OSEventAvail` and the loops that wait) call it. It pumps the events too.
 
@@ -304,7 +309,7 @@ window needs a larger one), which keeps the 4:3 vertical FOV. Only full-window c
 ### 6.4 Input
 
 `ISpRoutines.cp` (InputSprocket needs, elements and events) plus `GetKeys`/`Button`/`GetMouse`.
-Boot.cp replaces Pomme's `GetKeys`/`Button`/`GetMouse`: one pump (`Port_PumpEvents`) keeps the key and mouse state from the SDL events, so pushed events count too, and `Port_GetMouse` maps the window back to the 640×480 interface. Rewrite `ISpRoutines.cp` against SDL3
+`Port Events.cp` replaces Pomme's `GetKeys`/`Button`/`GetMouse`: one pump (`Port_PumpEvents`) keeps the key and mouse state from the SDL events, so pushed events count too, and `Port_GetMouse` maps the window back to the 640×480 interface. Rewrite `ISpRoutines.cp` against SDL3
 keyboard and `SDL_Gamepad`, keeping its public functions (`InputSprocket_GetShipInput`, …).
 
 ### 6.5 2D code that assumes 16-bit pixels
@@ -405,7 +410,7 @@ licence), README. Add-Ons (`.sit`) can come later, if they use the same MetaFile
 - **Data check:** a headless mode that loads every file in `WaterRace Data/` and reports the counts, bounding boxes and texture sizes, compared with a Python dump of the same files (`tools/metadump.py`, one record per line).
 - **Render checks:** fixed-camera screenshots of each `Locations/*` file through `glReadPixels`, compared by eye with the reference. Exact pixel matches aren't expected, since RAVE's software rasterizer differs from GL.
 - **Determinism:** physics and AI use `RClock` time steps. A recorded replay should finish with the same ranking every run; use this as a regression test once replays work (P6).
-- **End to end:** `WaterRace --test-script FILE` plays the game from a script, headless, on a virtual clock and a fixed random seed (#86). `port/playscript.py` runs scripts and describes them; ctest `test-driver` uses it. The driver (`port/TestDriver.cpp`) is only in builds with `WATERRACE_TESTING`: the `debug` and `sanitize` presets.
+- **End to end:** `WaterRace --test-script FILE` plays the game from a script, headless, on a virtual clock and a fixed random seed (#86). `port/playscript.py` runs scripts and describes them; ctest `test-driver`, `present` and `screens` use it. The driver (`port/TestDriver.cpp`) is only in builds with `WATERRACE_TESTING`: the `debug` and `sanitize` presets.
 - Build and test with the `sanitize` preset (ASan and UBSan): `cmake --preset sanitize && cmake --build --preset sanitize && ctest --preset sanitize`. `debug` and `release` work the same way. Mis-sized reads show up as out-of-bounds accesses.
 - `tools/test_hfs2adf.py` checks the disc extraction.
 
