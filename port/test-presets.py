@@ -25,7 +25,7 @@ import xml.etree.ElementTree
 from pathlib import Path
 
 TESTS = ["texture-loader", "textures", "ogl-support", "metafile", "text-engine", "terrain", "datacheck", "player", "fx"]
-SKIP = "^(presets|fresh-clone)$"  # this test itself, and one that builds again from git: the copy is no repository
+SKIP = "^(presets|fresh-clone|test-driver-off)$"  # this test itself, and those that build the game again
 
 # name, shell command, PENDING, does CTest accept it
 PROBES = [
