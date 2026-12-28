@@ -452,6 +452,7 @@ int main()
 		std::fprintf(stderr, "FAIL: no GL window: %s\n", SDL_GetError());
 		return 1;
 	}
+	glGetError();	// SDL asks for GL_MAJOR_VERSION, which a driver below 3.0 refuses
 
 	// Engine enumeration
 	engine = QADeviceGetFirstEngine(nullptr);
