@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """P3 compositor check (issue #36): runs the game's placeholder screen under xvfb-run and checks
 screenshots. Boot.cp paints a QuickDraw pattern into Pomme's 640x480 port, then fades it to black
-and back at frame 10 (fade frames 11-26 to black, 27-42 back in).
+and back at frame 10. An empty test script gives the game the virtual clock, 60 frames per second: a fade of 150 ms
+takes 10 frames, so 11-20 to black and 21-30 back in. Needs a build with WATERRACE_TESTING.
 
 Usage: port/check-compositor.py BINARY GAME_ROOT     (GAME_ROOT: the folder of BINARY)
 """
@@ -19,7 +20,8 @@ RED, GREEN, WHITE, BLACK = (255, 0, 0), (0, 255, 0), (255, 255, 255), (0, 0, 0)
 def shot(binary, root, frame, size, out):
     env = dict(os.environ, WATERRACE_SCREENSHOT=out, WATERRACE_SCREENSHOT_FRAME=str(frame),
                WATERRACE_WINDOW_SIZE=size, WATERRACE_TEST_PATTERN="1")
-    subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24", os.path.abspath(binary)],
+    subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24", os.path.abspath(binary),
+                    "--test-script", os.devnull],
                    cwd=root, env=env, check=True, timeout=120)
     return Image.open(out).convert("RGB")
 
@@ -62,13 +64,13 @@ def main():
                 continue
             ok &= expect(img, f"pattern at {size}", pattern_points(w, h))
 
-        img = shot(binary, root, 26, "1280x720", os.path.join(tmp, "black.png"))
+        img = shot(binary, root, 20, "1280x720", os.path.join(tmp, "black.png"))
         colors = img.getcolors(1 << 24)
         black = colors == [(1280 * 720, BLACK)]
         print(("ok  " if black else "FAIL") + f" end of fade to black: {len(colors)} distinct colours")
         ok &= black
 
-        img = shot(binary, root, 18, "640x480", os.path.join(tmp, "mid.png"))
+        img = shot(binary, root, 16, "640x480", os.path.join(tmp, "mid.png"))
         r, g, b = img.getpixel((320, 100))
         mid = 0 < b < 128 and (r, g, b) != BACKGROUND
         print(("ok  " if mid else "FAIL") + f" mid-fade background is darker: {(r, g, b)}")

@@ -135,7 +135,7 @@ names, the way CroMagRally's `Source/3D/OGL_Support.c` stands in for its QuickDr
 - Apple's `RAVE.h` is not in the repo and must not be copied. Declare only the types used: `TQAVGouraud`, `TQAVTexture`, `TQAIndexedTriangle`, `TQADrawContext`, `TQATexture`, `TQABitmap`, and the tags and enums above.
 - `QASubmitVertices*` copies into a client array. `QADrawTriMesh*` turns `vertices[3]` into an index list and calls `glDrawElements`. Ignore `triangleFlags`; the engine culls backfaces itself.
 - `QARenderStart` runs the context's *ImageBufferInitialize* notice method: colour clear (`ColorBG`), no clear (`Buffer_InitializeMethod_None`), or copy a background pixmap (`Buffer_InitializeMethod_BufferCopy`, `Utils.cp:185`). The copy case becomes "draw this sub-rect of the 2D interface texture" or "clear depth only".
-- `QARenderEnd` and `QAFlush` do nothing per context. Presenting happens once per frame (§6.3).
+- `QAFlush` does nothing. `QARenderEnd` presents the frame, once per context (§6.3).
 - Engine enumeration (`QADeviceGetFirstEngine`, `QAEngineGestalt`, `Check_ATIDrivers`, `Check_3DfxDrivers`, `Check_Rave_1_6`, `IsAppleSoftwareEngine`) returns one OpenGL engine that reports every optional feature. The 3Dfx 256² limit and VRAM queries go away.
 - `QATextureNew` receives decoded RGBA8 pixels and their mip chain, uploads them and returns a GL name wrapped in `TQATexture`.
 
@@ -287,6 +287,10 @@ with a rotating ship preview. Each frame:
 2. Draw it as a letterboxed quad scaled to the window, with the 2D projection.
 3. Render every RAVE context drawn this frame into its own viewport and scissor, mapped from interface coordinates to window pixels. During a race the game context fills the window.
 4. Draw the gamma-fade overlay, then `SDL_GL_SwapWindow`.
+
+*Status:* `Boot_PresentFrame` (Boot.cp) is the only way to the window (#87). It keeps each frame in a texture, before the
+fade, and the next frame starts from it, with what the port drew since on top. `QARenderEnd`, the fades and
+`Port_PollEvents` (`Button`, `GetMouse`, `GetKeys`, `OSEventAvail` and the loops that wait) call it. It pumps the events too.
 
 Gamma fades (`Fade1ToBlack`, `Fade1ToColor`) become a full-screen colour quad with animated alpha.
 `InfinityRendering_MaxFPS` busy-waits on `Microseconds`; replace it with vsync and `SDL_DelayNS`.

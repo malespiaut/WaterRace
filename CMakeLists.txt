@@ -159,7 +159,7 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   set_tests_properties(test-driver PROPERTIES TIMEOUT 600 PROCESSORS 4)
 
   # One present function (#87): fades over 3D, 2D-only screens, events and quit
-  waterrace_add_test(NAME present COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-present.py $<TARGET_FILE:WaterRace> PENDING)
+  waterrace_add_test(NAME present COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-present.py $<TARGET_FILE:WaterRace>)
   set_tests_properties(present PROPERTIES TIMEOUT 900 PROCESSORS 6)
 endif()
 
