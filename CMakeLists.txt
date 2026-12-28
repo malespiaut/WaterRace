@@ -84,6 +84,13 @@ target_link_libraries(WaterRaceGame PUBLIC WaterRaceCommon)
 add_executable(WaterRace "${BOOT_SOURCE}")
 target_link_libraries(WaterRace PRIVATE WaterRaceGame)
 
+# The game's data next to the binary, as links. "WaterRace Data" itself is a real folder: the game writes to it.
+file(GLOB DATA_FILES CONFIGURE_DEPENDS RELATIVE "${CMAKE_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/WaterRace Data/*")
+file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/WaterRace Data")
+foreach(name IN LISTS DATA_FILES ITEMS "WaterRace 1.0.1 [English].rsrc")
+  file(CREATE_LINK "${CMAKE_SOURCE_DIR}/${name}" "${CMAKE_BINARY_DIR}/${name}" SYMBOLIC)
+endforeach()
+
 enable_testing()
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
@@ -138,7 +145,7 @@ add_test(NAME presets COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/tes
 set_tests_properties(presets PROPERTIES TIMEOUT 1200 RUN_SERIAL TRUE)
 
 # A fresh clone starts the game without the CD (#85): clones HEAD to a temporary directory and builds it there
-waterrace_add_test(NAME fresh-clone COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-fresh-clone.py ${CMAKE_SOURCE_DIR} PENDING)
+waterrace_add_test(NAME fresh-clone COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-fresh-clone.py ${CMAKE_SOURCE_DIR})
 set_tests_properties(fresh-clone PROPERTIES TIMEOUT 900 RUN_SERIAL TRUE)
 
 # Logo Intro load test (#43): InfinityPlayer_LoadAnimation with the default texture set, on GL
