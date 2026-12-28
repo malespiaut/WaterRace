@@ -13,13 +13,22 @@
 #include <sstream>
 #include <string>
 #include <unistd.h>
+#include <vector>
 
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_opengl.h>
 
 #include "CompilerSupport/filesystem.h"
 
+#define STB_IMAGE_WRITE_STATIC	// a test may have its own copy
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmissing-field-initializers"
+#pragma GCC diagnostic ignored "-Wunused-function"
+#include "stb_image_write.h"
+#pragma GCC diagnostic pop
+
 extern SDL_Window* gSDLWindow;	// Boot.cp
-Boolean Boot_WriteScreenshot(const char* path);
 
 static const unsigned kDeadlineSeconds = 240;	// real time: only a hang should reach it, not a busy machine
 static const Uint64 kPollNS = 10000;	// for the loops that only read the clock or the input, and present nothing
@@ -44,6 +53,22 @@ static std::deque<std::string> gReadyScreens;	// since the one that the last "wa
 	fprintf(stderr, "Test script: %s\n", message.c_str());
 	SDL_Quit();
 	exit(1);
+}
+
+// Writes the back buffer to a PNG (top row first). Returns true on success.
+static Boolean Boot_WriteScreenshot(const char* path)
+{
+	int							width,
+								height;
+	std::vector<unsigned char>	pixels;
+
+	SDL_GetWindowSizeInPixels(gSDLWindow, &width, &height);
+	pixels.resize((size_t) width * height * 4);
+	glReadBuffer(GL_BACK);
+	glPixelStorei(GL_PACK_ALIGNMENT, 1);
+	glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+	stbi_flip_vertically_on_write(1);
+	return stbi_write_png(path, width, height, 4, pixels.data(), width * 4) != 0;
 }
 
 // The game may hang anywhere, so this can't wait for the next call.
