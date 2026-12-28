@@ -1,0 +1,53 @@
+"""Plays the game with a test script (#86), headless.
+
+play(GAME, SCRIPT, FOLDER) writes the text SCRIPT to FOLDER/script, runs "GAME --test-script script" in FOLDER, and returns:
+- code: the exit code. A crash, or a game that does not exit in time, gives 1;
+- killed: "" if the game exited by itself, else the signal that ended it ("SIGABRT", ...), or "timeout";
+- log: what the game printed (stdout and stderr);
+- snapshots: name -> path of each .png the script wrote. state: name -> content of each .json it wrote.
+
+A script is one command per line: wait SCREEN, ticks N, click X Y, move X Y, key NAME, hold NAME N, type TEXT,
+snapshot FILE.png, state FILE.json, quit. What the tests rely on:
+- SCREEN is the rest of the line: "wait main menu". A relative FILE is in the directory the game was started from;
+- N is in ticks (1/60 s) of virtual time. NAME is SDL's name of the key ("Escape");
+- a state file is a JSON object with at least "screen", the name of the last screen that was ready, and "ticks", the virtual
+  time since the start as an integer;
+- the end of the script does not end the game: the script says quit, or makes the game exit. Otherwise the deadline ends it,
+  and the exit code is 1.
+"""
+import collections
+import json
+import os
+import signal
+import subprocess
+from pathlib import Path
+
+Result = collections.namedtuple("Result", "code killed log snapshots state")
+
+
+def play(game, script, folder, timeout=400, started=None):
+	"""started: a function called with the process once it runs."""
+	folder = Path(folder)
+	config = folder / "config"  # no preferences from another run
+	config.mkdir(parents=True)
+	(folder / "script").write_text(script)
+	env = {name: value for name, value in os.environ.items()
+		if name not in ("DISPLAY", "WAYLAND_DISPLAY") and not name.startswith("WATERRACE_")}
+	env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", LIBGL_ALWAYS_SOFTWARE="1",
+		XDG_CONFIG_HOME=str(config), XDG_DATA_HOME=str(config))
+	with open(folder / "log", "wb") as out:
+		process = subprocess.Popen([os.path.abspath(game), "--test-script", "script"], cwd=folder, env=env,
+			stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT)
+		try:
+			if started:
+				started(process)
+			code = process.wait(timeout)
+			killed = signal.Signals(-code).name if code < 0 else ""
+		except subprocess.TimeoutExpired:
+			killed = "timeout"
+		finally:
+			process.kill()
+			process.wait()
+	return Result(1 if killed else code, killed, (folder / "log").read_text(errors="replace"),
+		{path.name: path for path in folder.glob("*.png")},
+		{path.name: json.loads(path.read_text()) for path in folder.glob("*.json")})

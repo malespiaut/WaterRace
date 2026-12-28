@@ -148,6 +148,17 @@ set_tests_properties(presets PROPERTIES TIMEOUT 1200 RUN_SERIAL TRUE)
 waterrace_add_test(NAME fresh-clone COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-fresh-clone.py ${CMAKE_SOURCE_DIR})
 set_tests_properties(fresh-clone PROPERTIES TIMEOUT 900 RUN_SERIAL TRUE)
 
+# Test driver (#86): the game plays scripts, headless. Needs a build with it, so not in the release preset.
+if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
+  waterrace_add_test(NAME test-driver COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-driver.py $<TARGET_FILE:WaterRace> PENDING)
+  set_tests_properties(test-driver PROPERTIES TIMEOUT 600 PROCESSORS 4)
+endif()
+
+# A build without WATERRACE_TESTING has no test driver (#86). Builds the release preset.
+waterrace_add_test(NAME test-driver-off COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-driver-off.py ${CMAKE_SOURCE_DIR}
+         ${CMAKE_CURRENT_BINARY_DIR}/test-driver-off PENDING)
+set_tests_properties(test-driver-off PROPERTIES TIMEOUT 900 RUN_SERIAL TRUE)
+
 # Logo Intro load test (#43): InfinityPlayer_LoadAnimation with the default texture set, on GL
 waterrace_add_test(NAME player COMMAND test-player)
 
