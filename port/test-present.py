@@ -17,7 +17,6 @@ The expected pictures are the artwork, or what the same game shows for slow inpu
 Prints one line per failure. Exits 0 or 1, also on a timeout or a crash of the game. Needs Pillow, like the tools.
 """
 import math
-import shutil
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -25,7 +24,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageStat
 
-from playscript import play
+from playscript import copy_game, play
 
 LEAH = (288, 50, 640, 480)  # kLeahPosH, kLeahPosV; the character's context is the same
 FLAT = (0, 0, 288, 480)  # no 3D here, in the main menu
@@ -163,13 +162,7 @@ def ended(result, message):
 
 def start(name, script):
 	"""Plays the script with its own copy of the game: a saved pilot, from here or from a player, changes the menus."""
-	root = scratch / name / "game"
-	(root / "WaterRace Data").mkdir(parents=True)
-	shutil.copy(game, root)
-	for path in [*game.parent.glob("*.rsrc"), *(game.parent / "WaterRace Data").iterdir()]:
-		if path.name not in ("Pilots", "Add ons"):
-			(root / path.relative_to(game.parent)).symlink_to(path)
-	return pool.submit(play, root / game.name, script, scratch / name / "run")
+	return pool.submit(play, copy_game(game, scratch / name / "game"), script, scratch / name / "run")
 
 
 def picture(number):

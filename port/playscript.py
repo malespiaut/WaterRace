@@ -24,11 +24,23 @@ type TEXT, burst TEXT, close, refresh N, snapshot FILE.png, state FILE.json, qui
 import collections
 import json
 import os
+import shutil
 import signal
 import subprocess
 from pathlib import Path
 
 Result = collections.namedtuple("Result", "code killed log snapshots state")
+
+
+def copy_game(game, folder):
+	"""Copies the game to FOLDER, with links to its data but no saved pilot, which would change the menus. Returns the copy."""
+	game, folder = Path(game).resolve(), Path(folder)
+	(folder / "WaterRace Data").mkdir(parents=True)
+	shutil.copy(game, folder)
+	for path in [*game.parent.glob("*.rsrc"), *(game.parent / "WaterRace Data").iterdir()]:
+		if path.name not in ("Pilots", "Add ons"):
+			(folder / path.relative_to(game.parent)).symlink_to(path)
+	return folder / game.name
 
 
 def play(game, script, folder, timeout=400, started=None):
