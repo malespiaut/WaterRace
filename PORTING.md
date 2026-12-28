@@ -353,7 +353,7 @@ extracted tree. *Done when:* `GetIndString` and `Get1Resource` work through Pomm
 
 *P1 status (branch `p1-entry-data`):* done. `Source/WaterRace final/Boot.cp` starts Pomme, opens
 `WaterRace 1.0.1 [English]` and checks `STR# 129` (`WaterRace Data`) and `'STR#' 200` through
-`Get1Resource`. (P3, #37: `main()` now runs `Boot_Sequence` up to `Demo_Play`; `port/check-boot.py` checks it.)
+`Get1Resource`. (P3, #37: `main()` now runs `Boot_Sequence` up to `Demo_Play`; ctest `screens` checks it.)
 The game root is the folder that holds `WaterRace Data/` and the app fork, not the Data folder itself,
 because the game finds `WaterRace Data` relative to the app's folder. `Boot_Startup` takes the
 executable's folder if it holds the data, else the working directory. The build puts links to both next

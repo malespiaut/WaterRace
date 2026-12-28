@@ -414,7 +414,7 @@ UInt32 Port_TickCount()
 
 static void Port_PumpEvents();
 
-// Each screen calls this when it starts to take input. port/check-*.py wait for the line.
+// Each screen calls this when it starts to take input. Test scripts wait for it (port/playscript.py).
 // Forgets the keys and clicks that came before: they were not meant for this screen.
 void Port_ScreenReady(const char* screen)
 {

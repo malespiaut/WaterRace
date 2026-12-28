@@ -335,7 +335,6 @@ static OSErr Introduce_Character(short num)
 	}
 	CharacterMenu_DrawCharacter(num);
 	InfinityPlayer_RunSync(kPlayerFlag_StopOnMouse + kPlayerFlag_DisplayLastFrameOnStop, kPlayer_DefaultMaxFPS);
-	fprintf(stderr, "Interface: character %d loaded\n", num); //port/check-characters.py waits for it
 #if __SHOW_SPINNING_CURSOR__
 	SpinningCursor_Stop();
 #else
