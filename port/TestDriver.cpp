@@ -123,6 +123,27 @@ template<typename... Numbers> static bool ReadNumbers(const std::string& text, N
 	return (in >> ... >> numbers) && ((numbers >= 0 && numbers <= INT_MAX) && ...) && (in >> std::ws).eof();
 }
 
+// Before the window opens: SDL's offscreen driver can't change the size of its GL surface afterwards.
+void TestDriver_GetWindowSize(int* width, int* height)
+{
+	std::string line;
+	long w, h;
+
+	if(!gPlaying)
+	return;
+	std::getline(gScript, line);
+	if(line.compare(0, 7, "window ") != 0) {
+		gScript.clear();
+		gScript.seekg(0);
+		return;
+	}
+	fprintf(stderr, "Test script: %s\n", line.c_str());
+	if(!ReadNumbers(line.substr(7), w, h) || w == 0 || h == 0)
+	Fail("bad command");
+	*width = w;
+	*height = h;
+}
+
 static void RunCommand(const std::string& line)
 {
 	size_t space = line.find(' ');
