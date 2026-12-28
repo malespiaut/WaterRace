@@ -422,8 +422,43 @@ void QADrawTriMeshGouraud(TQADrawContext* drawContext, long nTriangles, TQAIndex
 	glDisableClientState(GL_VERTEX_ARRAY);
 }
 
+// The size of the texture for an image of this size: GL 1.4 takes only powers of two.
+int OGL_TextureSize(int size)
+{
+	int				textureSize = 1;
+
+	while(textureSize < size)
+	textureSize *= 2;
+
+	return textureSize;
+}
+
+// Uploads part of a width x height image to the bound texture, whose sides are OGL_TextureSize of the image's. Where the
+// texture is larger, the image's last column and row are repeated once: GL_LINEAR mixes them in at the image's edges.
+void OGL_UploadImage(GLenum format, GLenum type, const void* pixels, int rowLength, int width, int height, const Rect* part)
+{
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+	glPixelStorei(GL_UNPACK_ROW_LENGTH, rowLength);
+	for(int below = 0; below < 2; ++below)
+	for(int beside = 0; beside < 2; ++beside) {
+		int			x = beside ? width - 1 : part->left,
+					y = below ? height - 1 : part->top;
+
+		if((beside && (part->right != width || OGL_TextureSize(width) == width))
+			|| (below && (part->bottom != height || OGL_TextureSize(height) == height)))
+		continue;
+		glPixelStorei(GL_UNPACK_SKIP_PIXELS, x);
+		glPixelStorei(GL_UNPACK_SKIP_ROWS, y);
+		glTexSubImage2D(GL_TEXTURE_2D, 0, x + beside, y + below, part->right - x, part->bottom - y, format, type, pixels);
+	}
+	glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+	glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+	glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+}
+
 // Uploads image (one level, or the chain down to 1x1 with kQATexture_Mipmap) as GL_RGBA8, clamped,
-// into *name, or a new texture when it is 0.
+// into *name, or a new texture when it is 0. The sides of the engine's textures are powers of two; a bitmap of another size
+// gets a larger texture, and QADrawBitmap draws the used part.
 // ARGB32 images are RGBA8 bytes (Textures.cp); RGB32 ones are Pomme GWorld A,R,G,B bytes, alpha ignored.
 static TQAError Texture_Upload(long flags, long pixelFormat, const TQAImage* image, GLuint* name)
 {
@@ -431,6 +466,7 @@ static TQAError Texture_Upload(long flags, long pixelFormat, const TQAImage* ima
 	GLenum			format = GL_RGBA,
 					type = GL_UNSIGNED_BYTE,
 					internalFormat = GL_RGBA8;
+	Rect			whole;
 
 	if(pixelFormat == kQAPixel_RGB32) {
 		format = GL_BGRA;
@@ -451,6 +487,12 @@ static TQAError Texture_Upload(long flags, long pixelFormat, const TQAImage* ima
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, levels - 1);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	if(OGL_TextureSize(image->width) != image->width || OGL_TextureSize(image->height) != image->height) {
+		glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, OGL_TextureSize(image->width), OGL_TextureSize(image->height), 0, format, type, nil);
+		SetRect(&whole, 0, 0, image->width, image->height);
+		OGL_UploadImage(format, type, image->pixmap, image->rowBytes / 4, image->width, image->height, &whole);
+		return kQANoErr;
+	}
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 	for(long i = 0; i < levels; ++i) {
 		glPixelStorei(GL_UNPACK_ROW_LENGTH, image[i].rowBytes / 4);
@@ -560,16 +602,18 @@ void QADrawBitmap(TQADrawContext* drawContext, TQAVGouraud* v, TQABitmap* bitmap
 {
 	float			w = 1.0f / v->invW,
 					right = v->x + bitmap->width * drawContext->floatTags[kQATag_BitmapScale_x],
-					bottom = v->y + bitmap->height * drawContext->floatTags[kQATag_BitmapScale_y];
+					bottom = v->y + bitmap->height * drawContext->floatTags[kQATag_BitmapScale_y],
+					s = (float) bitmap->width / OGL_TextureSize(bitmap->width),
+					t = (float) bitmap->height / OGL_TextureSize(bitmap->height);
 
 	Context_BindTexture(drawContext, bitmap->name, false, kQATextureFilter_Fast, kQATextureOp_None);
 	glDisable(GL_FOG);
 	glColor4f(1, 1, 1, v->a);
 	glBegin(GL_QUADS);
 	glTexCoord2f(0, 0);	glVertex4f(v->x * w, v->y * w, v->z * w, w);
-	glTexCoord2f(1, 0);	glVertex4f(right * w, v->y * w, v->z * w, w);
-	glTexCoord2f(1, 1);	glVertex4f(right * w, bottom * w, v->z * w, w);
-	glTexCoord2f(0, 1);	glVertex4f(v->x * w, bottom * w, v->z * w, w);
+	glTexCoord2f(s, 0);	glVertex4f(right * w, v->y * w, v->z * w, w);
+	glTexCoord2f(s, t);	glVertex4f(right * w, bottom * w, v->z * w, w);
+	glTexCoord2f(0, t);	glVertex4f(v->x * w, bottom * w, v->z * w, w);
 	glEnd();
 }
 

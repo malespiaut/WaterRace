@@ -125,6 +125,7 @@ Boolean Boot_InitGL()
 		return false;
 	}
 	SDL_GL_SetSwapInterval(1);
+	glGetError();	// SDL asks for GL_MAJOR_VERSION, which a driver below 3.0 refuses
 
 	version = (const char*) glGetString(GL_VERSION);
 	if(version != nil)

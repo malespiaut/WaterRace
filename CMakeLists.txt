@@ -195,9 +195,8 @@ waterrace_add_test(NAME fx COMMAND test-fx)
 waterrace_add_test(NAME bitmap COMMAND test-bitmap)
 
 # The rendering tests again, on a strict OpenGL 1.4 driver (#89)
-waterrace_add_test(NAME player-gl14 COMMAND test-player GL14)
-foreach(test IN ITEMS ogl-support fx bitmap)
-  waterrace_add_test(NAME ${test}-gl14 COMMAND test-${test} GL14 PENDING)
+foreach(test IN ITEMS ogl-support player fx bitmap)
+  waterrace_add_test(NAME ${test}-gl14 COMMAND test-${test} GL14)
 endforeach()
 if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   waterrace_add_test(NAME test-driver-gl14 COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-driver.py $<TARGET_FILE:WaterRace>
