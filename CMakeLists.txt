@@ -81,13 +81,13 @@ set(BOOT_SOURCE "${CMAKE_SOURCE_DIR}/Source/WaterRace final/Boot.cp")
 list(REMOVE_ITEM GAME_SOURCES "${BOOT_SOURCE}")
 add_library(WaterRaceGame STATIC ${GAME_SOURCES} port/TextureLoader.cpp port/link-stubs.cpp)
 target_link_libraries(WaterRaceGame PUBLIC WaterRaceCommon)
+if(WATERRACE_TESTING)
+  target_sources(WaterRaceGame PRIVATE port/TestDriver.cpp)
+  target_compile_definitions(WaterRaceGame PUBLIC WATERRACE_TESTING)  # PUBLIC: Boot.cp calls the driver too
+endif()
 
 add_executable(WaterRace "${BOOT_SOURCE}")
 target_link_libraries(WaterRace PRIVATE WaterRaceGame)
-if(WATERRACE_TESTING)
-  target_sources(WaterRace PRIVATE port/TestDriver.cpp)
-  target_compile_definitions(WaterRace PRIVATE WATERRACE_TESTING)
-endif()
 
 # The game's data next to the binary, as links. "WaterRace Data" itself is a real folder: the game writes to it.
 file(GLOB DATA_FILES CONFIGURE_DEPENDS RELATIVE "${CMAKE_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/WaterRace Data/*")
@@ -163,8 +163,7 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   set_tests_properties(present PROPERTIES TIMEOUT 900 PROCESSORS 6)
 
   # What the player sees from start to character screen, in two window sizes, and a flight over the Practice Zone (#88)
-  add_executable(test-flythrough "${BOOT_SOURCE}" port/test-flythrough.cpp port/TestDriver.cpp)
-  target_compile_definitions(test-flythrough PRIVATE WATERRACE_TESTING)
+  add_executable(test-flythrough "${BOOT_SOURCE}" port/test-flythrough.cpp)
   target_link_libraries(test-flythrough PRIVATE WaterRaceGame)
   waterrace_add_test(NAME screens COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-screens.py $<TARGET_FILE:WaterRace>
            $<TARGET_FILE:test-flythrough>)
