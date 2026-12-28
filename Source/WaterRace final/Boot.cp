@@ -527,6 +527,7 @@ void Boot_InterfaceToWindow(const Rect* r, int* x, int* y, int* width, int* heig
 
 // Takes every event off the SDL queue and keeps the key and mouse state from them. The only reader of the queue once
 // the game runs: SDL_GetKeyboardState and SDL_GetMouseState do not see the events that SDL_PushEvent adds.
+// A closed window leaves the game from here, through every caller, up to main().
 static void Port_PumpEvents()
 {
 	SDL_Event		event;
@@ -554,6 +555,9 @@ static void Port_PumpEvents()
 		if(event.button.button == SDL_BUTTON_LEFT)
 		gMouseDown = event.button.down;
 		break;
+
+		case SDL_EVENT_QUIT:
+		ExitToShell();
 	}
 }
 
