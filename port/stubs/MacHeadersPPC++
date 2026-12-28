@@ -29,6 +29,10 @@ void Port_GetKeys(KeyMap theKeys);
 #define Button Port_Button
 #define GetKeys Port_GetKeys
 
+// Pomme's TickCount has a clock of its own: Boot.cp's shares the one of RClock.
+UInt32 Port_TickCount();
+#define TickCount Port_TickCount
+
 // A Pomme picture (decoded ARGB32) from raw PICT data, as MetaFile 'imag' tags hold; nil if Pomme can't decode it (Boot.cp).
 PicHandle Port_NewPictureFromPICT(Ptr data, long size);
 
