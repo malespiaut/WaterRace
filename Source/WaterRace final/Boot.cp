@@ -36,6 +36,7 @@
 #include				<SDL3/SDL.h>
 #include				<SDL3/SDL_opengl.h>
 
+#include				"Boot.h"
 #include				"PommeInit.h"
 #include				"PommeGraphics.h"
 #include				"PommeFiles.h"
@@ -53,10 +54,7 @@
 //CONSTANTES:
 
 #define					kAppResourceFile			"WaterRace 1.0.1 [English]"
-#define					kDataFolderName				"WaterRace Data"
 #define					kCheckStringListID			200
-#define					kWindowWidth				640
-#define					kWindowHeight				480
 #define					kPortTextureWidth			1024		// power of two: GL 1.4 has no NPOT textures
 #define					kPortTextureHeight			512
 #define					kFadeStepNS					(10 * SDL_NS_PER_MS)	// one gamma step per 10 ms, as on the Mac
@@ -405,8 +403,6 @@ UInt32 Port_TickCount()
 	return Port_GetTicksNS() * 60 / SDL_NS_PER_SECOND;
 }
 
-static void Port_PumpEvents();
-
 // Each screen calls this when it starts to take input. Test scripts wait for it (port/playscript.py).
 // Forgets the keys and clicks that came before: they were not meant for this screen.
 void Port_ScreenReady(const char* screen)
@@ -520,7 +516,7 @@ void Boot_InterfaceToWindow(const Rect* r, int* x, int* y, int* width, int* heig
 // Takes every event off the SDL queue and keeps the key and mouse state from them. The only reader of the queue once
 // the game runs: SDL_GetKeyboardState and SDL_GetMouseState do not see the events that SDL_PushEvent adds.
 // A closed window leaves the game from here, through every caller, up to main().
-static void Port_PumpEvents()
+void Port_PumpEvents()
 {
 	SDL_Event		event;
 
