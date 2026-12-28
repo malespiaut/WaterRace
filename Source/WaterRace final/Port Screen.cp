@@ -21,6 +21,7 @@
 // From the game's 2D port and 3D contexts to the window, and the fades (PORTING.md sec. 6.3).
 
 #include				<cstdio>
+#include				<cstdlib>
 #include				<cstring>
 
 #include				<SDL3/SDL_opengl.h>
@@ -263,6 +264,23 @@ void Boot_BeginFrame()
 	glDisable(GL_TEXTURE_2D);
 }
 
+#ifndef NDEBUG
+// Reports a GL error made since the last frame. In a build with WATERRACE_TESTING it ends the program, so that tests fail.
+static void Boot_CheckGLError()
+{
+	GLenum			error = glGetError();
+
+	if(error == GL_NO_ERROR)
+	return;
+
+	fprintf(stderr, "Boot: GL error 0x%04X in this frame\n", error);
+#if WATERRACE_TESTING
+	SDL_Quit();
+	exit(1);
+#endif
+}
+#endif
+
 // The one way to the window, for QARenderEnd, the fades and the loops that wait (Port_PollEvents): keeps the frame for the
 // next one, puts the fade overlay over everything, presents it and takes the events that came meanwhile.
 void Boot_PresentFrame()
@@ -285,6 +303,9 @@ void Boot_PresentFrame()
 		glDisable(GL_BLEND);
 	}
 
+#ifndef NDEBUG
+	Boot_CheckGLError();
+#endif
 #if WATERRACE_TESTING
 	TestDriver_PresentFrame();
 #endif
