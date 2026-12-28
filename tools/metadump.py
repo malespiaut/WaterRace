@@ -16,7 +16,7 @@ import os
 import struct
 import sys
 
-SKIP = (".rsrc_fork", ".png", ".json")
+SKIP = (".rsrc", ".png", ".json")
 NODATA = -1
 
 # on-disk sizes (MetaFile Read.cp); None = variable, checked below or not at all

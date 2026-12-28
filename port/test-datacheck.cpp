@@ -242,7 +242,7 @@ static void Walk(const fs::path& dir, const fs::path& root)
 	std::sort(files.begin(), files.end());
 	std::sort(dirs.begin(), dirs.end());
 	for(const fs::path& p : files)
-	if(p.extension() != ".rsrc_fork" && p.extension() != ".png" && p.extension() != ".json")
+	if(p.extension() != ".rsrc" && p.extension() != ".png" && p.extension() != ".json")
 	CheckFile(fs::relative(p, root).string());
 	for(const fs::path& p : dirs)
 	Walk(p, root);

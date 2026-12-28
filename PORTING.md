@@ -67,8 +67,8 @@ Source/                       ~58k lines C++ (CodeWarrior, Mac OS 9, PPC), LF en
   *.µ                          CodeWarrior projects (binary, reference only)
 WaterRace Data/
   Characters/ Ships/ Locations/ Core/   MetaFile assets (data fork, big-endian)
-  Interface.rsrc_fork          92 PICT, Btns, FtDf, Camr, clut … (menu artwork)
-  Sounds.rsrc_fork             22 'snd '
+  Interface.rsrc               92 PICT, Btns, FtDf, Camr, clut … (menu artwork)
+  Sounds.rsrc                  22 'snd '
 Music/*.mp3                    soundtrack (CC BY-NC-SA 4.0, unlike the GPLv2 code)
 Builds/*.sit                   original binaries + tools (reference under emulation)
 Add-Ons/*.sit                  extra tracks/ships (StuffIt; later goal)
@@ -79,7 +79,7 @@ Notes:
 - Two folder names start with a space (` Infinity Project`, ` Conditionals Headers`). Quote them in CMake or rename them.
 - The original CD holds WaterRace **1.0.1** with the same game data. Every file in `WaterRace Data/` on the disc is byte-identical to the repo's copy, including the three resource forks. The repo's `Builds/` has 1.0.2 and 1.0.3. The repo's source matches none of the released builds exactly.
 - The CD's data is already in AppleDouble form. `tools/hfs2adf.py IMAGE OUTDIR` extracts it from the `(Track 01).bin` (or a 2048-byte ISO), writes each file's data fork and an AppleDouble `NAME.rsrc`, and writes `_hfs_manifest.tsv` with Finder type, creator and dates. `tools/test_hfs2adf.py [OUTDIR]` checks the output.
-- Pomme reads resource forks only from AppleDouble `X.rsrc` files (magic `0x00051607`, see `HostVolume.cpp`). The repo's raw `X.rsrc_fork` files need wrapping before Pomme can use them (see §5.4).
+- Pomme reads resource forks only from AppleDouble `X.rsrc` files (magic `0x00051607`, see `HostVolume.cpp`). The three forks in `WaterRace Data/` are stored that way; those in `Source/` are raw `X.rsrc_fork` files (see §5.4).
 - Build configuration is set in `Source/WaterRace final/ Conditionals Headers/Conditionals*.h` (language, demo, VR, network-client, movie and similar variants). Start with the **retail English** configuration.
 
 ---
@@ -222,7 +222,7 @@ Measured across all assets (710 texture images):
 | PICT `0x009A` DirectBitsRect (packType 4 / 3) | ~292 | ✅ |
 | alphaDepth 0 / 1-bit / 8-bit (separate plane after the header) | 476 / 110 / 124 | n/a |
 
-`Interface.rsrc_fork` PICTs are almost all `0x9A` (81), plus a few others with one JPEG.
+`Interface.rsrc` PICTs are almost all `0x9A` (81), plus a few others with one JPEG.
 
 **Strategy:** do what CroMagRally did with its textures. A prep script under `tools/`, like
 CroMagRally's `rawdata/` scripts, converts every texture PICT to PNG once, merges the alpha plane
@@ -230,7 +230,7 @@ into RGBA, and writes the PNGs into `WaterRace Data/`. The game loads them with 
 (already in CroMagRally's `Source/Headers/`). The runtime never has to decode a QuickTime JPEG.
 
 - Pomme's `DrawPicture` can't scale and only draws pictures it decoded itself. The 2D interface
-  artwork (`Interface.rsrc_fork`) is converted the same way, so `GetPicture`/`DrawPicture` calls
+  artwork (`Interface.rsrc`) is converted the same way, so `GetPicture`/`DrawPicture` calls
   become texture draws.
 - `NewGWorld` ignores depth, so every offscreen buffer is ARGB32. Code that writes 16-bit pixels
   moves to 32-bit (§6.5).
@@ -243,7 +243,8 @@ into RGBA, and writes the PNGs into `WaterRace Data/`. The game loads them with 
 ### 5.4 Resources and build resources
 
 - The repo's `WaterRace Data/` resource forks (`Interface`, `Sounds`, `Core/Logo Intro`) are
-  byte-identical to the CD's. The CD copies are AppleDouble, which Pomme reads directly.
+  byte-identical to the CD's. They are stored as AppleDouble `NAME.rsrc` with that one entry,
+  which Pomme reads directly; `ctest -R fresh-clone` checks the bytes.
 - `Source/**/*.rsrc_fork` are developer build resources. They may not match 1.0.1. Keep
   them as they are for the build, and compare them with the CD before replacing any.
 - To replace a raw fork with an AppleDouble `X.rsrc`, the data-fork placeholder `X.rsrc` (a
