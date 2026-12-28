@@ -32,7 +32,8 @@ check() {
 	rm -rf "$tmp/build" &&
 	cmake -S "$tmp/tree" -B "$tmp/build" ${CMAKE_ARGS:-} &&
 	cmake --build "$tmp/build" -j "$(nproc)" &&
-	ctest --test-dir "$tmp/build" -j "$(nproc)" --output-on-failure --no-tests=error --timeout 300
+	# shortcut: one test at a time, since parallel xvfb-run calls fail; use -j once no test needs xvfb-run (#84)
+	ctest --test-dir "$tmp/build" -j 1 --output-on-failure --no-tests=error --timeout 300
 }
 
 failed=0
