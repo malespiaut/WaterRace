@@ -5,7 +5,7 @@
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BUILD=${1:?build dir}
 TMP=$(mktemp -d)
-find "$BUILD/CMakeFiles/WaterRace.dir" -name '*.o' ! -name 'link-stubs.cpp.o' > "$TMP/objs.txt"
+find "$BUILD/CMakeFiles/WaterRace.dir" "$BUILD/CMakeFiles/WaterRaceGame.dir" -name '*.o' ! -name 'link-stubs.cpp.o' > "$TMP/objs.txt"
 xargs nm -u < "$TMP/objs.txt" 2>/dev/null | awk 'NF==2 {print $2}' | sort -u > "$TMP/undef.txt"
 xargs nm --defined-only < "$TMP/objs.txt" 2>/dev/null | awk 'NF==3 {print $3}' | sort -u > "$TMP/defined.txt"
 nm --defined-only "$ROOT"/../*.a "$BUILD"/Pomme/*.a "$BUILD"/Pomme/*.so 2>/dev/null | awk 'NF==3 {print $3}' | sort -u >> "$TMP/defined.txt"
