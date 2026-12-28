@@ -430,7 +430,7 @@ short NewMenu_Run(Str31 name, OSType* mode, short* difficulty)
 	
 	GetIndStringP(name, kDefaultNameStringID, 1);
 	NewMenu_UpdateDisplay(name, *mode, *difficulty);
-	fprintf(stderr, "Interface: new pilot ready\n"); //port/check-new-pilot.py waits for it
+	Port_ScreenReady("new pilot");
 	SetPort(mainWin);
 	FlushEvents(everyEvent, 0);
 	startBlinkTime = TickCount() + kBlickTimeStartDelay;

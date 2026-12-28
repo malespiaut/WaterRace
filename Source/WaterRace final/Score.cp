@@ -285,6 +285,7 @@ OSErr ScoreMenu_Run()
 	
 	SetPort(mainWin);
 	InitCursor();
+	Port_ScreenReady("score");
 	while(run) {
 		if(InfinityPlayer_RunAsync(kPlayer_DefaultMaxFPS)) {
 			InfinityPlayer_PlayAnimation(GetRandomLoop());

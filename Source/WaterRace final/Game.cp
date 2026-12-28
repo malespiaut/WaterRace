@@ -1097,6 +1097,7 @@ OSErr Game_Run()
 	//Run game!
 	run = true;
 	forceQuit = false;
+	Port_ScreenReady("race");
 	while(run) {
 #if __DISPLAY_FPS__
 		OTGetTimeStamp(&OTTime);

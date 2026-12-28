@@ -2,7 +2,7 @@
 """P3 character-select check (issue #49): under xvfb-run the game reaches the main interface, then:
 
 1. New Pilot, a typed name and Return open the character-select screen (CharacterMenu_Run logs
-   "Interface: character menu ready").
+   "Interface: character ready").
 2. A SIGUSR1 snapshot shows PICT 4000 untouched outside the pilot panel and the character's context; the
    panel shows the current character's 'Enbl' preview and its neighbours' 'Dsbl' previews (decoded from the
    Characters/ MetaFiles with tools/pict2png.py); the character is drawn in its context, and a second
@@ -128,7 +128,7 @@ def main():
 		for key in ["t", "e", "s", "t", "Return"]:
 			menu.xdotool("key", "--window", window, key)
 			time.sleep(0.3)
-		if not menu.wait_for(proc, log, "Interface: character menu ready", 120):
+		if not menu.wait_for(proc, log, "Interface: character ready", 120):
 			print(f"FAIL: character-select screen not reached (exit {proc.poll()}), see {log}")
 			return False
 		print("ok   New Pilot -> character-select screen")
