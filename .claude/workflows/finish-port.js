@@ -32,6 +32,7 @@ Rules:
 - ${REPO}/WaterRace-CD is read-only reference: never modify it, never commit it (one approved exception: the English application's resource fork, when the issue says so).
 - Do not touch the main checkout ${REPO} itself. Never commit to or push master, never merge, never rewrite published history except your own task branch.
 - Headless only: SDL_VIDEO_DRIVER=offscreen (SDL's dummy driver has no OpenGL), LIBGL_ALWAYS_SOFTWARE=1, SDL_AUDIO_DRIVER=dummy, or disk to capture PCM. For a strict GL 1.4 driver add MESA_GL_VERSION_OVERRIDE=1.4 MESA_EXTENSION_OVERRIDE=-GL_ARB_texture_non_power_of_two.
+- Temporary files never go in /tmp: it is a RAM disk that fills up. Start every shell command that builds or tests with export TMPDIR=/home/malespiaut/.cache/waterrace (mkdir -p it), put scratch builds and logs there, not in the session scratchpad, and delete yours when done.
 - Every commit must configure, build and pass CTest on its own (git bisect). One logical change per commit; mechanical changes (moves, line endings) never share a commit with behaviour.
 - Commit messages: imperative subject, a body saying why, ending with "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>". PR bodies end with "🤖 Generated with [Claude Code](https://claude.com/claude-code)".
 - Report honestly: say what failed, what you skipped and what you did not check.`
