@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Acceptance test of what the debug hooks of the game used to check (#88). In a build with WATERRACE_TESTING.
 
-Usage: test-screens.py GAME FLYTHROUGH_GAME
+Usage: test-screens.py [--save DIR] GAME FLYTHROUGH_GAME
+
+--save also writes each picture that has a reference image to DIR/NAME.png, in the form of the references, whether it matches or
+not: "--save port/references" updates them (PORTING.md, section 8).
 
 Plays scripts (see playscript.py) and checks that, in a 640x480 and in a 1280x720 window:
 - the game goes through each step of its start, in order;
@@ -13,10 +16,12 @@ Plays scripts (see playscript.py) and checks that, in a 640x480 and in a 1280x72
   the wide picture is the 640x480 one with more at its sides.
 And at 640x480 that:
 - the New Pilot screen is its artwork with three lines of text in their colours, and Cancel goes back to the main menu;
-- the character screen shows each character, moving, with the previews of its neighbours, as the arrows go through them.
-The expected pictures are the artwork, and the previews in the MetaFiles, decoded with tools/pict2png.py.
+- the character screen shows each character, moving, with the previews of its neighbours, as the arrows go through them;
+- one or more pictures of each screen match their reference images, port/references/*.png (#91).
+The other expected pictures are the artwork, and the previews in the MetaFiles, decoded with tools/pict2png.py.
 Prints one line per failure. Exits 0 or 1, also on a timeout or a crash of the game. Needs Pillow, like the tools.
 """
+import argparse
 import struct
 import sys
 import tempfile
@@ -52,6 +57,18 @@ INTRO = range(9)  # the Logo Intro plays from tick 230 to tick 750
 FADE = range(24)
 DEADLINE = "deadline 800\n"  # s: softpipe, Mesa's slow rasterizer, needs more than the 240 of the driver
 FLIGHT = (100, 500, 900, 1300, 1700, 2100, 2500, 2850)  # 1/100 s: the path is 3000 long
+
+
+# The pictures at 640x480 that have a reference image: snapshot -> name. Each shows textures that change it when they are missing.
+START_REFERENCES = {"logo": "logo", "intro-6": "intro-6", "intro-8": "intro-8", "over": "menu"}
+MENUS_REFERENCES = {"new-pilot": "new-pilot", "first": "character-first", "next": "character-next"}
+FLIGHT_REFERENCES = {f"{time:04}": f"flight-{time:04}" for time in (100, 500, 1700, 2850)}
+REFERENCES = Path(__file__).resolve().parent / "references"
+REFERENCE_SIZE = (320, 240)
+BLOCKS = (20, 15)  # of 16x16 pixels
+# The largest mean difference of a colour in a block, of 255. Another rasterizer, softpipe, gives up to 11. In these references, red
+# and blue swapped, a shift of 5% and a missing texture that changes 2% of the picture give 60 or more.
+LIMIT = 20
 
 
 def on_window(size, x, y):
@@ -137,6 +154,24 @@ def shots(result, names, message):
 	if ok and check(not missing, f"{message}: no {', '.join(missing)}", result.log):
 		return [Image.open(result.snapshots[name + ".png"]).convert("RGB") for name in names]
 	return None
+
+
+def check_references(result, references):
+	"""Compares the snapshots that have a reference image with it, whatever the other checks found."""
+	for snapshot, name in references.items():
+		path = result.snapshots.get(snapshot + ".png")
+		if not check(path, f"reference {name}.png: the game wrote no {snapshot}.png"):
+			continue
+		shot = Image.open(path).convert("RGB").resize(REFERENCE_SIZE, Image.BOX)
+		reference = REFERENCES / f"{name}.png"
+		if check(reference.exists(), f"reference {name}.png: there is no such file"):
+			expected = Image.open(reference).convert("RGB")
+			if check(expected.size == shot.size, f"reference {name}.png: its size is {expected.size}, expected {shot.size}"):
+				blocks = ImageChops.difference(shot, expected).resize(BLOCKS, Image.BOX)
+				worst = max(high for _, high in blocks.getextrema())
+				check(worst <= LIMIT, f"reference {name}.png: a part of the picture differs by {worst}, the limit is {LIMIT}")
+		if args.save:
+			shot.save(args.save / f"{name}.png")
 
 
 def picture(number):
@@ -304,7 +339,14 @@ def check_menus(result):
 		f"{cast[1][0]} looks like {cast[0][0]}")
 
 
-game, flythrough = (Path(arg).resolve() for arg in sys.argv[1:])
+parser = argparse.ArgumentParser()
+parser.add_argument("--save", type=Path, metavar="DIR")
+parser.add_argument("game", type=Path)
+parser.add_argument("flythrough", type=Path)
+args = parser.parse_args()
+game, flythrough = args.game.resolve(), args.flythrough.resolve()
+if args.save:
+	args.save.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory(prefix="waterrace-") as tmp, ThreadPoolExecutor(6) as pool:
 	def run(program, name, script):
 		return pool.submit(play, copy_game(program, Path(tmp) / name / "game"), script, Path(tmp) / name / "run", 850)
@@ -312,6 +354,9 @@ with tempfile.TemporaryDirectory(prefix="waterrace-") as tmp, ThreadPoolExecutor
 	flights = [run(flythrough, f"flight-{size[0]}", flight_script(size)) for size in SIZES]
 	starts = [run(game, f"start-{size[0]}", start_script(size)) for size in SIZES]
 	menus = run(game, "menus", MENUS_SCRIPT)
+	check_references(starts[0].result(), START_REFERENCES)
+	check_references(menus.result(), MENUS_REFERENCES)
+	check_references(flights[0].result(), FLIGHT_REFERENCES)
 	for size, result in zip(SIZES, starts):
 		check_start(result.result(), size)
 	check_menus(menus.result())

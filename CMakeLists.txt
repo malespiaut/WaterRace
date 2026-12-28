@@ -181,7 +181,7 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   target_link_libraries(test-fault PRIVATE WaterRaceGame)
   target_link_libraries(test-fault-flythrough PRIVATE WaterRaceGame)
   waterrace_add_test(NAME references COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-references.py ${CMAKE_SOURCE_DIR}
-           $<TARGET_FILE:test-fault> $<TARGET_FILE:test-fault-flythrough> PENDING)
+           $<TARGET_FILE:test-fault> $<TARGET_FILE:test-fault-flythrough>)
   set_tests_properties(references PROPERTIES TIMEOUT 3000 RUN_SERIAL TRUE)
 
   # Boot.cp split by purpose, without the debug hooks that the test driver replaces (#88)
