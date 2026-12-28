@@ -134,9 +134,8 @@ waterrace_add_test(NAME datacheck COMMAND sh -c "\"$1\" tools/metadump.py 'Water
          sh ${Python3_EXECUTABLE} $<TARGET_FILE:test-datacheck> ${CMAKE_CURRENT_BINARY_DIR} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
 # The build itself (#84): presets, registered tests, waterrace_add_test(). Builds the game once per preset.
-# Pending: remove WILL_FAIL once the behaviour exists.
 add_test(NAME presets COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-presets.py ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}/presets)
-set_tests_properties(presets PROPERTIES TIMEOUT 1200 RUN_SERIAL TRUE WILL_FAIL TRUE)
+set_tests_properties(presets PROPERTIES TIMEOUT 1200 RUN_SERIAL TRUE)
 
 # Logo Intro load test (#43): InfinityPlayer_LoadAnimation with the default texture set, on GL
 waterrace_add_test(NAME player COMMAND test-player)
