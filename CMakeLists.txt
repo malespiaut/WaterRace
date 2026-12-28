@@ -1,8 +1,11 @@
 # WaterRace Linux port, P0: compile and link the retail English game against Pomme.
 # Source list, exclusions and -fpermissive files come from port/*.txt (see port/check-compile.sh).
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.22)
 project(WaterRace CXX)
 set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+find_package(SDL3 CONFIG REQUIRED)
+find_package(OpenGL REQUIRED)
 
 # Pomme: Mac API layer. Sound mixer, video and QD3D stay off, as in PORTING.md §5.5.
 set(POMME_NO_SOUND_MIXER ON CACHE BOOL "")
@@ -41,35 +44,39 @@ endforeach()
 
 list(LENGTH GAME_SOURCES N_GAME)
 message(STATUS "game sources: ${N_GAME}")
-add_executable(WaterRace ${GAME_SOURCES} port/TextureLoader.cpp port/link-stubs.cpp)
-target_include_directories(WaterRace PRIVATE ${INCLUDE_DIRS} port port/stubs Pomme/src)
-target_compile_definitions(WaterRace PRIVATE POMME_NO_SOUND_MIXER POMME_NO_VIDEO POMME_NO_QD3D)
-target_compile_options(WaterRace PRIVATE -w -include MacHeadersPPC++)
-find_package(OpenGL REQUIRED)
-target_link_libraries(WaterRace PRIVATE Pomme OpenGL::GL)  # Pomme brings SDL3 (PUBLIC)
 
-# Headless PNG texture loader test (no Pomme, no GL): ctest --test-dir build
+# Include paths, definitions and options shared by the game and the tests
+add_library(WaterRaceCommon INTERFACE)
+target_include_directories(WaterRaceCommon INTERFACE ${INCLUDE_DIRS} port port/stubs Pomme/src)
+target_compile_definitions(WaterRaceCommon INTERFACE POMME_NO_SOUND_MIXER POMME_NO_VIDEO POMME_NO_QD3D)
+target_compile_options(WaterRaceCommon INTERFACE -w -include MacHeadersPPC++)
+target_link_libraries(WaterRaceCommon INTERFACE Pomme SDL3::SDL3 OpenGL::GL)
+
+# Every game file but Boot.cp, which holds main(). A static library: a test that defines a function itself
+# leaves the game's file for it out of the link.
+set(BOOT_SOURCE "${CMAKE_SOURCE_DIR}/Source/WaterRace final/Boot.cp")
+list(REMOVE_ITEM GAME_SOURCES "${BOOT_SOURCE}")
+add_library(WaterRaceGame STATIC ${GAME_SOURCES} port/TextureLoader.cpp port/link-stubs.cpp)
+target_link_libraries(WaterRaceGame PUBLIC WaterRaceCommon)
+
+add_executable(WaterRace "${BOOT_SOURCE}")
+target_link_libraries(WaterRace PRIVATE WaterRaceGame)
+
 enable_testing()
-add_executable(test-texture-loader port/test-texture-loader.cpp port/TextureLoader.cpp)
-target_compile_definitions(test-texture-loader PRIVATE "WATERRACE_TEXTURES_DIR=\"${CMAKE_SOURCE_DIR}/WaterRace Data/Textures\"")
-target_compile_options(test-texture-loader PRIVATE -Wall -Wno-multichar -Wno-unused-function)
+foreach(test IN ITEMS texture-loader textures ogl-support metafile text-engine terrain datacheck player fx)
+  add_executable(test-${test} port/test-${test}.cpp)
+  target_compile_definitions(test-${test} PRIVATE "WATERRACE_ROOT=\"${CMAKE_SOURCE_DIR}\""
+                             "WATERRACE_TEXTURES_DIR=\"${CMAKE_SOURCE_DIR}/WaterRace Data/Textures\"")
+  target_link_libraries(test-${test} PRIVATE WaterRaceGame)
+endforeach()
+
+# PNG texture loader
 add_test(NAME texture-loader COMMAND test-texture-loader)
 
 # Headless Textures.cp test: real MetaFiles -> Texture_NewFromCompressedTexture -> TQAImage chain vs manifest.json
-add_executable(test-textures port/test-textures.cpp "${CMAKE_SOURCE_DIR}/Source/Infinity Engine/Core/Textures.cp" port/TextureLoader.cpp)
-target_include_directories(test-textures PRIVATE ${INCLUDE_DIRS} port port/stubs Pomme/src)
-target_compile_definitions(test-textures PRIVATE POMME_NO_SOUND_MIXER POMME_NO_VIDEO POMME_NO_QD3D "WATERRACE_ROOT=\"${CMAKE_SOURCE_DIR}\"")
-target_compile_options(test-textures PRIVATE -w -include MacHeadersPPC++)
-target_link_libraries(test-textures PRIVATE Pomme)
 add_test(NAME textures COMMAND test-textures)
 
 # OGL_Support.cp test: RAVE Gouraud triangles, meshes, lines and real textures on GL, checked per pixel. Needs a display (xvfb-run).
-add_executable(test-ogl-support port/test-ogl-support.cpp "${CMAKE_SOURCE_DIR}/Source/Infinity Engine/Core/OGL_Support.cp" port/TextureLoader.cpp)
-target_compile_definitions(test-ogl-support PRIVATE "WATERRACE_TEXTURES_DIR=\"${CMAKE_SOURCE_DIR}/WaterRace Data/Textures\"")
-target_include_directories(test-ogl-support PRIVATE ${INCLUDE_DIRS} port port/stubs Pomme/src)
-target_compile_definitions(test-ogl-support PRIVATE POMME_NO_SOUND_MIXER POMME_NO_VIDEO POMME_NO_QD3D)
-target_compile_options(test-ogl-support PRIVATE -w -include MacHeadersPPC++)
-target_link_libraries(test-ogl-support PRIVATE Pomme OpenGL::GL)
 find_program(XVFB_RUN xvfb-run)
 if(XVFB_RUN)
   add_test(NAME ogl-support COMMAND ${XVFB_RUN} -a $<TARGET_FILE:test-ogl-support>)
@@ -78,36 +85,17 @@ else()
 endif()
 
 # MetaFile Read.cp test: Logo Intro tag table and its 16 shapes read from the big-endian layout (PORTING.md 5.2)
-add_executable(test-metafile port/test-metafile.cpp)
-target_include_directories(test-metafile PRIVATE ${INCLUDE_DIRS} port port/stubs Pomme/src)
-target_compile_definitions(test-metafile PRIVATE POMME_NO_SOUND_MIXER POMME_NO_VIDEO POMME_NO_QD3D "WATERRACE_ROOT=\"${CMAKE_SOURCE_DIR}\"")
-target_compile_options(test-metafile PRIVATE -w -include MacHeadersPPC++)
-target_link_libraries(test-metafile PRIVATE Pomme)
 add_test(NAME metafile COMMAND test-metafile)
 
 # Text Engine.cp test (#64): text lines on 32-bit pixels in a 32-bit colour, checked per pixel
-add_executable(test-text-engine port/test-text-engine.cpp "${CMAKE_SOURCE_DIR}/Source/WaterRace final/Text Engine.cp")
-target_include_directories(test-text-engine PRIVATE ${INCLUDE_DIRS} port port/stubs Pomme/src)
-target_compile_definitions(test-text-engine PRIVATE POMME_NO_SOUND_MIXER POMME_NO_VIDEO POMME_NO_QD3D)
-target_compile_options(test-text-engine PRIVATE -w -include MacHeadersPPC++)
-target_link_libraries(test-text-engine PRIVATE Pomme)
 add_test(NAME text-engine COMMAND test-text-engine)
 
 # Practice Zone load test (#45): Terrain, TerrainMesh, SeaMesh, View and the texture lists read from the big-endian layout
-add_executable(test-terrain port/test-terrain.cpp "${CMAKE_SOURCE_DIR}/Source/Infinity Engine/Core/Textures.cp" port/TextureLoader.cpp)
-target_include_directories(test-terrain PRIVATE ${INCLUDE_DIRS} port port/stubs Pomme/src)
-target_compile_definitions(test-terrain PRIVATE POMME_NO_SOUND_MIXER POMME_NO_VIDEO POMME_NO_QD3D "WATERRACE_ROOT=\"${CMAKE_SOURCE_DIR}\"")
-target_compile_options(test-terrain PRIVATE -w -include MacHeadersPPC++)
-target_link_libraries(test-terrain PRIVATE Pomme)
 add_test(NAME terrain COMMAND test-terrain)
 
 # P4 data check (#70): every MetaFile through the game's loaders under ASan/UBSan, dump diffed against tools/metadump.py
-add_executable(test-datacheck port/test-datacheck.cpp "${CMAKE_SOURCE_DIR}/Source/Infinity Engine/Core/Textures.cp" port/TextureLoader.cpp)
-target_include_directories(test-datacheck PRIVATE ${INCLUDE_DIRS} port port/stubs Pomme/src)
-target_compile_definitions(test-datacheck PRIVATE POMME_NO_SOUND_MIXER POMME_NO_VIDEO POMME_NO_QD3D "WATERRACE_ROOT=\"${CMAKE_SOURCE_DIR}\"")
-target_compile_options(test-datacheck PRIVATE -w -include MacHeadersPPC++ -fsanitize=address,undefined -fno-sanitize-recover=all)
+target_compile_options(test-datacheck PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all)
 target_link_options(test-datacheck PRIVATE -fsanitize=address,undefined)
-target_link_libraries(test-datacheck PRIVATE Pomme)
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
   add_test(NAME datacheck COMMAND sh -c "\"$1\" tools/metadump.py 'WaterRace Data' > \"$3/metadump.txt\" && \"$2\" > \"$3/datacheck.txt\" && diff \"$3/metadump.txt\" \"$3/datacheck.txt\""
@@ -120,14 +108,7 @@ if(Python3_FOUND)
   set_tests_properties(presets PROPERTIES TIMEOUT 1200 RUN_SERIAL TRUE WILL_FAIL TRUE)
 endif()
 
-# Logo Intro load test (#43): InfinityPlayer_LoadAnimation with the default texture set, on GL. Every game file but Boot.cp, which the test includes.
-set(PLAYER_TEST_SOURCES ${GAME_SOURCES})
-list(FILTER PLAYER_TEST_SOURCES EXCLUDE REGEX "/WaterRace final/Boot\\.cp$")
-add_executable(test-player port/test-player.cpp ${PLAYER_TEST_SOURCES} port/TextureLoader.cpp port/link-stubs.cpp)
-target_include_directories(test-player PRIVATE ${INCLUDE_DIRS} port port/stubs Pomme/src)
-target_compile_definitions(test-player PRIVATE POMME_NO_SOUND_MIXER POMME_NO_VIDEO POMME_NO_QD3D "WATERRACE_ROOT=\"${CMAKE_SOURCE_DIR}\"")
-target_compile_options(test-player PRIVATE -w -include MacHeadersPPC++)
-target_link_libraries(test-player PRIVATE Pomme OpenGL::GL)
+# Logo Intro load test (#43): InfinityPlayer_LoadAnimation with the default texture set, on GL
 if(XVFB_RUN)
   add_test(NAME player COMMAND ${XVFB_RUN} -a $<TARGET_FILE:test-player>)
 else()
@@ -136,11 +117,6 @@ endif()
 
 # FX shaders on GL (#46): sky, sprite, particle bursts, lens, wireframe and Post FX lens flare through the engine's shaders,
 # checked against a software composite of the submitted quads; writes fx-scene.png. Needs a display (xvfb-run).
-add_executable(test-fx port/test-fx.cpp ${PLAYER_TEST_SOURCES} port/TextureLoader.cpp port/link-stubs.cpp)
-target_include_directories(test-fx PRIVATE ${INCLUDE_DIRS} port port/stubs Pomme/src)
-target_compile_definitions(test-fx PRIVATE POMME_NO_SOUND_MIXER POMME_NO_VIDEO POMME_NO_QD3D "WATERRACE_ROOT=\"${CMAKE_SOURCE_DIR}\"")
-target_compile_options(test-fx PRIVATE -w -include MacHeadersPPC++)
-target_link_libraries(test-fx PRIVATE Pomme OpenGL::GL)
 if(XVFB_RUN)
   add_test(NAME fx COMMAND ${XVFB_RUN} -a $<TARGET_FILE:test-fx>)
 else()
