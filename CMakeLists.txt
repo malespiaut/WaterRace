@@ -12,6 +12,7 @@ if(SANITIZE)
   add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all)
   add_link_options(-fsanitize=address,undefined)
 endif()
+option(WATERRACE_TESTING "Build the test driver into the game: WaterRace --test-script FILE" OFF)
 find_package(SDL3 CONFIG REQUIRED)
 find_package(OpenGL REQUIRED)
 
@@ -83,6 +84,10 @@ target_link_libraries(WaterRaceGame PUBLIC WaterRaceCommon)
 
 add_executable(WaterRace "${BOOT_SOURCE}")
 target_link_libraries(WaterRace PRIVATE WaterRaceGame)
+if(WATERRACE_TESTING)
+  target_sources(WaterRace PRIVATE port/TestDriver.cpp)
+  target_compile_definitions(WaterRace PRIVATE WATERRACE_TESTING)
+endif()
 
 # The game's data next to the binary, as links. "WaterRace Data" itself is a real folder: the game writes to it.
 file(GLOB DATA_FILES CONFIGURE_DEPENDS RELATIVE "${CMAKE_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/WaterRace Data/*")
@@ -150,13 +155,13 @@ set_tests_properties(fresh-clone PROPERTIES TIMEOUT 900 RUN_SERIAL TRUE)
 
 # Test driver (#86): the game plays scripts, headless. Needs a build with it, so not in the release preset.
 if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
-  waterrace_add_test(NAME test-driver COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-driver.py $<TARGET_FILE:WaterRace> PENDING)
+  waterrace_add_test(NAME test-driver COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-driver.py $<TARGET_FILE:WaterRace>)
   set_tests_properties(test-driver PROPERTIES TIMEOUT 600 PROCESSORS 4)
 endif()
 
 # A build without WATERRACE_TESTING has no test driver (#86). Builds the release preset.
 waterrace_add_test(NAME test-driver-off COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-driver-off.py ${CMAKE_SOURCE_DIR}
-         ${CMAKE_CURRENT_BINARY_DIR}/test-driver-off PENDING)
+         ${CMAKE_CURRENT_BINARY_DIR}/test-driver-off)
 set_tests_properties(test-driver-off PROPERTIES TIMEOUT 900 RUN_SERIAL TRUE)
 
 # Logo Intro load test (#43): InfinityPlayer_LoadAnimation with the default texture set, on GL

@@ -5,12 +5,12 @@
     {
       "name": "debug",
       "binaryDir": "${sourceDir}/build/${presetName}",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "WATERRACE_TESTING": "ON" }
     },
     {
       "name": "release",
       "inherits": "debug",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "WATERRACE_TESTING": "OFF" }
     },
     {
       "name": "sanitize",

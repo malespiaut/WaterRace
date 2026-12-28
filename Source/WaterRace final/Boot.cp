@@ -48,6 +48,10 @@
 #define					STB_IMAGE_WRITE_IMPLEMENTATION
 #include				"stb_image_write.h"
 
+#if WATERRACE_TESTING
+#include				"TestDriver.h"
+#endif
+
 //CONSTANTES:
 
 #define					kAppResourceFile			"WaterRace 1.0.1 [English]"
@@ -370,11 +374,21 @@ OSErr PBGetCatInfo(CInfoPBRec* paramBlock, Boolean async)
 // The game's only clock: RClock, TickCount and the frame rate limits all read it.
 Uint64 Port_GetTicksNS()
 {
+#if WATERRACE_TESTING
+	Uint64			now;
+
+	if(TestDriver_GetTicksNS(&now))
+	return now;
+#endif
 	return SDL_GetTicksNS();
 }
 
 void Port_DelayNS(Uint64 duration)
 {
+#if WATERRACE_TESTING
+	if(TestDriver_DelayNS(duration))
+	return;
+#endif
 	SDL_DelayNS(duration);
 }
 
@@ -393,6 +407,9 @@ UInt32 Port_TickCount()
 void Port_ScreenReady(const char* screen)
 {
 	fprintf(stderr, "Interface: %s ready\n", screen);
+#if WATERRACE_TESTING
+	TestDriver_ScreenReady(screen);
+#endif
 }
 
 // P1 check: the data-folder name comes out of STR# 129 through Pomme, and a resource read
@@ -466,7 +483,7 @@ Boolean Boot_InitGL()
 }
 
 // Writes the back buffer to a PNG (top row first). Returns true on success.
-static Boolean Boot_WriteScreenshot(const char* path)
+Boolean Boot_WriteScreenshot(const char* path)
 {
 	int							width,
 								height;
@@ -514,6 +531,9 @@ static void Port_PumpEvents()
 {
 	SDL_Event		event;
 
+#if WATERRACE_TESTING
+	TestDriver_PumpEvents();
+#endif
 	while(SDL_PollEvent(&event))
 	switch(event.type) {
 		case SDL_EVENT_KEY_DOWN:
@@ -776,6 +796,9 @@ void Boot_PresentFrame()
 		fprintf(stderr, "Boot: snapshot of frame %ld %s\n", gFrameCount, Boot_WriteScreenshot(getenv("WATERRACE_SNAPSHOT")) ? "written" : "FAILED");
 	}
 
+#if WATERRACE_TESTING
+	TestDriver_PresentFrame();
+#endif
 	SDL_GL_SwapWindow(gSDLWindow);
 	gFrameBegun = false;
 }
@@ -996,8 +1019,23 @@ int Boot_Startup()
 
 int Game_Main(); // main.cp
 
-int main()
+// "--test-script FILE" plays a script (port/playscript.py), in a build with WATERRACE_TESTING only.
+int main(int argc, char** argv)
 {
+	if(argc > 1 && strcmp(argv[1], "--test-script") == 0) {
+#if WATERRACE_TESTING
+		if(argc != 3) {
+			fprintf(stderr, "usage: WaterRace --test-script FILE\n");
+			return 1;
+		}
+		if(!TestDriver_Start(argv[2]))
+		return 1;
+#else
+		fprintf(stderr, "Boot: --test-script needs a build with WATERRACE_TESTING\n");
+		return 1;
+#endif
+	}
+
 	try {
 		return Game_Main();
 	}
