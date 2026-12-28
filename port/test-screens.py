@@ -50,6 +50,7 @@ PREVIEWS = ("left", (44, 116), "Dsbl", -1), ("central", (117, 117), "Enbl", 0), 
 
 INTRO = range(9)  # the Logo Intro plays from tick 230 to tick 750
 FADE = range(24)
+DEADLINE = "deadline 800\n"  # s: softpipe, Mesa's slow rasterizer, needs more than the 240 of the driver
 FLIGHT = (100, 500, 900, 1300, 1700, 2100, 2500, 2850)  # 1/100 s: the path is 3000 long
 
 
@@ -60,7 +61,7 @@ def on_window(size, x, y):
 
 
 def window(size):
-	return "" if size == (640, 480) else f"window {size[0]} {size[1]}\n"
+	return ("" if size == (640, 480) else f"window {size[0]} {size[1]}\n") + DEADLINE
 
 
 def start_script(size):
@@ -83,7 +84,7 @@ def flight_script(size):
 
 # The name blinks 90 ticks after the last key. (149, 223) is on no button. After an arrow, the character leaves and the next one
 # comes in, in up to 700 ticks.
-MENUS_SCRIPT = """refresh 20
+MENUS_SCRIPT = DEADLINE + """refresh 20
 hold Escape 60
 wait main menu
 click 102 127
@@ -306,7 +307,7 @@ def check_menus(result):
 game, flythrough = (Path(arg).resolve() for arg in sys.argv[1:])
 with tempfile.TemporaryDirectory(prefix="waterrace-") as tmp, ThreadPoolExecutor(6) as pool:
 	def run(program, name, script):
-		return pool.submit(play, copy_game(program, Path(tmp) / name / "game"), script, Path(tmp) / name / "run")
+		return pool.submit(play, copy_game(program, Path(tmp) / name / "game"), script, Path(tmp) / name / "run", 850)
 
 	flights = [run(flythrough, f"flight-{size[0]}", flight_script(size)) for size in SIZES]
 	starts = [run(game, f"start-{size[0]}", start_script(size)) for size in SIZES]
