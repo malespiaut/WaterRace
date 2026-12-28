@@ -307,9 +307,11 @@ static void Boot_Sequence()
 #if !__DEMO_MODE__
 	//Init network - Linux port: no sockets backend before P7
 	networkAvailable = false;
+	fprintf(stderr, "network: not ported yet\n");
 #endif
 	
 	//Init ISp - Linux port: SDL input replaces InputSprocket in P5 (PORTING.md 6.4)
+	fprintf(stderr, "input: not ported yet\n");
 	UseResFile(mainResFileID);
 	
 	//One window: no screen to pick, no driver to check
@@ -340,7 +342,9 @@ static void Boot_Sequence()
 	InfinityAudio_SetMatrix(&worldCamera.camera);
 	InfinityAudio_Volume(thePrefs.soundFXVolume);
 	
-	//Load interface sfx - Linux port: sound comes with Pomme's mixer in P5 (PORTING.md 6.6)
+	//Load interface sfx - Linux port: sound comes with Pomme's mixer in P5 (PORTING.md 6.6), music in P6
+	fprintf(stderr, "sound: not ported yet\n");
+	fprintf(stderr, "music: not ported yet\n");
 	UseResFile(mainResFileID);
 	fprintf(stderr, "Boot: Boot_Sequence done\n");
 }

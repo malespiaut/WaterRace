@@ -273,6 +273,8 @@ doesn't need the disc at runtime.
 `Port Events.cp` (clock, mouse, keyboard), `Port Screen.cp` (compositor, fades), `Port QuickDraw.cp` and
 `Port Resources.cp` (resources, folders). They share `Boot.h`. The game reads no debug variables: the test driver (§8) does
 what those did.
+At start-up the game logs one line, such as "sound: not ported yet", for each subsystem that is missing (#90). The task that
+ports it removes the line.
 
 ### 6.2 Dialogs and screens
 

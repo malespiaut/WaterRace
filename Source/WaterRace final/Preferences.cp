@@ -164,6 +164,7 @@ OSErr Preference_Read()
 	//Linux port: the preferences file and the licence and machine dialogs come back in P6
 	//(PORTING.md 6.2); until then every run starts from the defaults for a G4
 	computer = kMac_G4_AGP;
+	fprintf(stderr, "preferences: not ported yet\n");
 
 	thePrefs.version = kPref_Version;
 	thePrefs.raveEngineName[0] = 0;
