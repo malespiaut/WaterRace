@@ -30,10 +30,10 @@ check() {
 	git -C "$tmp/tree" clean -qffdx &&
 	git -C "$tmp/tree" submodule foreach -q --recursive 'git checkout -q --force && git clean -qffdx' &&
 	rm -rf "$tmp/build" &&
-	cmake -S "$tmp/tree" -B "$tmp/build" ${CMAKE_ARGS:-} &&
+	# XVFB_RUN: commits before #84 use xvfb-run if they find it, and its parallel calls fail
+	cmake -S "$tmp/tree" -B "$tmp/build" -DXVFB_RUN=OFF ${CMAKE_ARGS:-} &&
 	cmake --build "$tmp/build" -j "$(nproc)" &&
-	# shortcut: one test at a time, since parallel xvfb-run calls fail; use -j once no test needs xvfb-run (#84)
-	ctest --test-dir "$tmp/build" -j 1 --output-on-failure --no-tests=error --timeout 300
+	ctest --test-dir "$tmp/build" -j "$(nproc)" --output-on-failure --no-tests=error --timeout 300
 }
 
 failed=0
