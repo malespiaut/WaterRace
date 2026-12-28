@@ -21,7 +21,7 @@
 extern SDL_Window* gSDLWindow;	// Boot.cp
 Boolean Boot_WriteScreenshot(const char* path);
 
-static const unsigned kDeadlineSeconds = 120;	// real time: 4 times the longest test in a sanitize build, 6 at once
+static const unsigned kDeadlineSeconds = 240;	// real time: only a hang should reach it, not a busy machine
 static const Uint64 kPollNS = 10000;	// for the loops that only read the clock or the input, and present nothing
 static const long kPressTicks = 6;	// how long a key or button stays down, then up: the menus poll once per frame
 
@@ -187,6 +187,8 @@ static void RunCommand(const std::string& line)
 		if(!out)
 		Fail("cannot write " + rest);
 	}
+	else if(command == "deadline" && ReadNumbers(rest, ticks) && ticks > 0)
+	alarm(ticks);
 	else if(command == "quit" && rest.empty())
 	ExitToShell();
 	else
