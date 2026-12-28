@@ -252,8 +252,9 @@ static OSErr Setup_DrawContext(GDHandle screenDevice, StatePtr state, Point size
 	QASetFloat(state->drawContext, kQATag_ColorBG_b, 0.0);
 	
 	if(aliasing) {
-		QASetFloat(state->drawContext, kQATag_BitmapScale_x, (size.h * 2.0 - 1.0) / size.h);
-		QASetFloat(state->drawContext, kQATag_BitmapScale_y, (size.v * 2.0 - 1.0) / size.v);
+		//Linux port: the whole context, not one pixel less: nothing else erases the 3D image of the last frame
+		QASetFloat(state->drawContext, kQATag_BitmapScale_x, 2.0);
+		QASetFloat(state->drawContext, kQATag_BitmapScale_y, 2.0);
 	}
 	else if(lowRes) {
 		QASetFloat(state->drawContext, kQATag_BitmapScale_x, 0.5);
