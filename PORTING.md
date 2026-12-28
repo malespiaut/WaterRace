@@ -65,6 +65,7 @@ Source/                       ~58k lines C++ (CodeWarrior, Mac OS 9, PPC), LF en
   *.r                          Rez sources (12×STR#, plus isap/setl/tset)
   *.rsrc_fork                  raw resource forks (build resources; see §5.4)
   *.µ                          CodeWarrior projects (binary, reference only)
+WaterRace 1.0.1 [English].rsrc the English application's resource fork, from the 1.0.1 CD
 WaterRace Data/
   Characters/ Ships/ Locations/ Core/   MetaFile assets (data fork, big-endian)
   Interface.rsrc               92 PICT, Btns, FtDf, Camr, clut … (menu artwork)
@@ -250,8 +251,8 @@ into RGBA, and writes the PNGs into `WaterRace Data/`. The game loads them with 
 - To replace a raw fork with an AppleDouble `X.rsrc`, the data-fork placeholder `X.rsrc` (a
   0-byte file in `Source/`) has to be renamed first. A plain conversion would overwrite it.
   `hfs2adf.py` refuses this case rather than overwrite.
-- The English app's compiled `STR#` resources are in its CD fork, so Pomme can read them.
-  Reading them through Pomme is expected to work but is untested.
+- The English app's compiled resources (`STR#` and others) are in `WaterRace 1.0.1 [English].rsrc`, the
+  1.0.1 CD's AppleDouble copy of its fork, unmodified. Pomme reads it as the app's resource file.
 - `rez_strings.py` (planned) is only needed to rebuild resources from the `.r` sources.
 
 ---
