@@ -17,6 +17,7 @@ type TEXT, burst TEXT, close, refresh N, snapshot FILE.png, state FILE.json, qui
 - close is a closed window: the quit event. refresh N makes the display show N frames per second instead of 60;
 - a state file is a JSON object with at least "screen", the name of the last screen that was ready, "ticks", the virtual time
   since the start as an integer, and "ns", the same in nanoseconds;
+- deadline N gives the game N more seconds of real time, instead of the driver's own limit: for a script that must fail;
 - the end of the script does not end the game: the script says quit, or makes the game exit. Otherwise the deadline ends it,
   and the exit code is 1.
 """

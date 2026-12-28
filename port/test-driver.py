@@ -59,10 +59,12 @@ click 300 20
 ticks 120
 snapshot still.png
 state still.json
+deadline 10
 """
 
 NEVER_SCRIPT = """ticks 60
 snapshot before.png
+deadline 10
 wait score
 snapshot after.png
 quit
