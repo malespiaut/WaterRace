@@ -114,6 +114,10 @@ if(Python3_FOUND)
            sh ${Python3_EXECUTABLE} $<TARGET_FILE:test-datacheck> ${CMAKE_CURRENT_BINARY_DIR} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   # the loaders' callers own what they return; the test keeps it all
   set_tests_properties(datacheck PROPERTIES ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0")
+  # The build itself (#84): presets, registered tests, waterrace_add_test(). Builds the game once per preset.
+  # Pending: remove WILL_FAIL once the behaviour exists.
+  add_test(NAME presets COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-presets.py ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}/presets)
+  set_tests_properties(presets PROPERTIES TIMEOUT 1200 RUN_SERIAL TRUE WILL_FAIL TRUE)
 endif()
 
 # Logo Intro load test (#43): InfinityPlayer_LoadAnimation with the default texture set, on GL. Every game file but Boot.cp, which the test includes.
