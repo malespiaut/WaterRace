@@ -62,7 +62,7 @@
 #define					kWindowHeight				480
 #define					kPortTextureWidth			1024		// power of two: GL 1.4 has no NPOT textures
 #define					kPortTextureHeight			512
-#define					kFadeStepMicroseconds		10000		// one gamma step per 10 ms, as on the Mac
+#define					kFadeStepNS					(10 * SDL_NS_PER_MS)	// one gamma step per 10 ms, as on the Mac
 #define					kTestFadeFrame				10
 #define					kFrameNS					(SDL_NS_PER_SECOND / 60)	// how old the picture gets while the game only waits
 
@@ -931,58 +931,44 @@ static short GetVolume(SndChannelPtr chan)
 	return (volume & 0x0000FFFF);
 }
 
-// Fades the overlay from its current state to "to" in numSteps + 1 presented frames, ramping the
-// channel volume as the Mac version did. Same step curve as XHighLevelFade in Local ColorGamma.cp.
+// Fades the overlay from its current state to "to", ramping the channel volume as the Mac version did, on the curves of
+// XHighLevelFade in Local ColorGamma.cp. Its steps lasted 10 ms each: the time that passed gives the progress, so that a
+// fade takes as long on any display.
 static OSErr Boot_Fade(const GammaInfo* to, UInt16 numSteps, FadeType typeOfFade, SndChannelPtr chan, short volume)
 {
 	GammaInfo		from = gOverlay;
-	UInt32			i,
-					which = 0,
-					total;
-	float			soundDiff = 0,
-					t;
-	Uint64			startTime,
+	short			startVolume = chan != nil ? GetVolume(chan) : volume;
+	Uint64			startTime = Port_GetTicksNS(),
+					frameTime,
 					elapsed;
+	float			progress,
+					t;
 
-	if(typeOfFade & quadraticFade)
-	while(numSteps > 256)
-	numSteps >>= 1;
-
-	switch(typeOfFade) {
-		case linearFade:			total = numSteps;				break;
-		case quadraticFade:
-		case inverseQuadraticFade:	total = numSteps * numSteps;	break;
-		default:					return invalidFadeType;
-	}
-	if(total == 0)
-	total = 1;
-
-	if(chan != nil)
-	soundDiff = (float) (GetVolume(chan) - volume) / (float) (numSteps + 1);
-
-	for(i = 0; i <= numSteps; ++i) {
-		startTime = Port_GetTicksNS();
+	do {
+		frameTime = Port_GetTicksNS();
+		progress = numSteps == 0 ? 1 : SDL_min((frameTime - startTime) / ((float) numSteps * kFadeStepNS), 1.0f);
 
 		switch(typeOfFade) {
-			case linearFade:			which = i;											break;
-			case quadraticFade:			which = i * i;										break;
-			case inverseQuadraticFade:	which = total - (numSteps - i) * (numSteps - i);	break;
+			case linearFade:			t = progress;									break;
+			case quadraticFade:			t = progress * progress;						break;
+			case inverseQuadraticFade:	t = 1 - (1 - progress) * (1 - progress);		break;
+			default:					return invalidFadeType;
 		}
-		t = SDL_min((float) which / total, 1.0f);
 		gOverlay.red = from.red + (to->red - from.red) * t;
 		gOverlay.green = from.green + (to->green - from.green) * t;
 		gOverlay.blue = from.blue + (to->blue - from.blue) * t;
 		gOverlay.alpha = from.alpha + (to->alpha - from.alpha) * t;
 
-		if((chan != nil) && (soundDiff != 0.0))
-		SetVolume(chan, volume + soundDiff * (numSteps - i));
+		if(startVolume != volume)
+		SetVolume(chan, volume + (startVolume - volume) * (1 - progress));
 
 		Boot_PresentFrame();
 
-		elapsed = Port_GetTicksNS() - startTime;
-		if(elapsed < SDL_US_TO_NS(kFadeStepMicroseconds))
-		Port_DelayNS(SDL_US_TO_NS(kFadeStepMicroseconds) - elapsed);
-	}
+		// Without vsync: one frame per step at most
+		elapsed = Port_GetTicksNS() - frameTime;
+		if(elapsed < kFadeStepNS)
+		Port_DelayNS(kFadeStepNS - elapsed);
+	} while(progress < 1);
 	gOverlay = *to;
 
 	return noErr;

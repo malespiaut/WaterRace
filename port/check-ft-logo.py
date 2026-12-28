@@ -1,32 +1,30 @@
 #!/usr/bin/env python3
-"""P3 FT logo check (issue #38): runs the game under xvfb-run and screenshots the last frame of
+"""P3 FT logo check (issue #38): runs the game with a test script (playscript.py) and takes a snapshot after
 Demo_Play's fade-in over the FT logo (PICT 128, drawn from "Interface PNG/128.png"). In a 640x480
 window the logo's rect must be pixel-identical to the PNG.
 
-Frame 62: Screen_Init's fade to black and Demo_Play's fade back each present 2 * kGammaSpeed + 1 = 31 frames.
+The two fades before it last 18 ticks each, and the logo stays for 3 s. Needs a build with WATERRACE_TESTING.
 
 Usage: port/check-ft-logo.py BINARY GAME_ROOT     (GAME_ROOT: the folder of BINARY)
 """
 import os
-import subprocess
 import sys
 import tempfile
 
 from PIL import Image, ImageChops
 
-FRAME = 62
+from playscript import play
 
 
 def main():
     binary, root = sys.argv[1:3]
     logo = Image.open(os.path.join(root, "WaterRace Data", "Interface PNG", "128.png")).convert("RGB")
     with tempfile.TemporaryDirectory() as tmp:
-        out = os.path.join(tmp, "logo.png")
-        env = dict(os.environ, WATERRACE_SCREENSHOT=out, WATERRACE_SCREENSHOT_FRAME=str(FRAME),
-                   WATERRACE_WINDOW_SIZE="640x480")
-        subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24", os.path.abspath(binary)],
-                       cwd=root, env=env, check=True, timeout=120)
-        shot = Image.open(out).convert("RGB")
+        result = play(binary, "ticks 60\nsnapshot logo.png\nquit\n", os.path.join(tmp, "run"))
+        if result.code != 0:
+            print(result.log)
+            return 1
+        shot = Image.open(result.snapshots["logo.png"]).convert("RGB")
 
     # Demo_Play centres the picture on the 640x480 interface.
     left, top = (640 - logo.width) // 2, (480 - logo.height) // 2
