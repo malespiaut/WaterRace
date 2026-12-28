@@ -291,9 +291,11 @@ static void Boot_Sequence()
 	//Scan for ships & terrains
 	fprintf(stderr, "Boot: Preload_DataFolders\n");
 	theError = Preload_DataFolders();
-	//shortcut: not fatal until every MetaFile read site is swapped (P4); make it fatal again then
-	if(theError)
-	Wrapper_Error_Display(135, theError, nil, false);
+	if(theError) {
+		SpinningCursor_Quit();
+		properlyQuit = true;
+		Wrapper_Error_Display(135, theError, nil, true);
+	}
 	
 	//Open data files
 	fprintf(stderr, "Boot: Open_DataFiles\n");
