@@ -41,7 +41,7 @@ const ACCEPT = {
   properties: {
     ok: { type: 'boolean', description: 'true if the test is committed and fails for the right reason' },
     sha: { type: 'string', description: 'commit that adds the acceptance test' },
-    files: { type: 'array', items: { type: 'string' }, description: 'acceptance test files, including helpers' },
+    files: { type: 'array', items: { type: 'string' }, description: 'acceptance test files, including helpers and reference data; not CMakeLists.txt, which the implementer may need to change' },
     failure: { type: 'string', description: 'the output that shows it failing, and why that is the right reason; or why ok is false' },
   },
   required: ['ok', 'sha', 'files', 'failure'],
@@ -72,7 +72,7 @@ const reviseTest = (objection) => agent(`${CTX}
 
 You are the ACCEPTANCE AUTHOR. You do not implement the feature. The branch port/${ISSUE} is in ${TREE} and may already hold the implementation. Someone objects to the acceptance test:
 ${objection}
-- Judge each point against the issue's "Done when". Where it is right, fix the test in a new commit that touches only test files; where it is wrong, leave the test and say why.
+- Judge each point against the issue's "Done when". Where it is right, fix the test in a new commit that touches only test files and the test's registration in CMakeLists.txt; where it is wrong, leave the test and say why.
 - Never relax the test to fit the implementation. Prove that the test still fails when the behaviour is missing or broken (break it temporarily, do not commit that). If the behaviour is not complete, the test stays PENDING so CTest stays green.
 - Return ok=true if the test is now valid, whether or not you changed it, and in sha the commit whose version of the test files is authoritative (HEAD after your work).`,
   { ...AGENT, label: `accept #${ISSUE} again`, phase: 'Accept', schema: ACCEPT })
@@ -91,7 +91,7 @@ const implement = (test) => agent(`${CTX}
 
 You are the IMPLEMENTER. ${test ? `The worktree ${TREE} (branch port/${ISSUE}) holds a failing acceptance test, commit ${test.sha}: ${test.files.join(', ')}. How it fails now: ${test.failure}`
     : `This task has no acceptance test. Create the worktree: git -C ${REPO} fetch origin && git -C ${REPO} worktree add -b port/${ISSUE} ${TREE} origin/master, then git submodule update --init --recursive in it. If it exists from an earlier run, continue there.`}
-- Implement the issue fully, in small commits. ${test ? 'The commit that completes the behaviour removes the PENDING mark. Change nothing else in the acceptance test: if it is wrong, stop and explain in testObjection.' : 'Show in the PR how you know nothing changed that should not have.'}
+- Implement the issue fully, in small commits. ${test ? 'The commit that completes the behaviour removes the PENDING mark. Change nothing else in the acceptance test or its registration (arguments, environment): if it is wrong, stop and explain in testObjection.' : 'Show in the PR how you know nothing changed that should not have.'}
 - Before you finish: rebase on a fresh origin/master, run tools/check-commits.sh origin/master, and build and test the last commit with -fsanitize=address,undefined.
 - If you made or changed pictures or reference images, open them with the Read tool and look at them.
 - Push the branch and open a PR to master (or update the open one). Body: "Closes #${ISSUE}", what changed and why, what you ran and its result, what is not covered.`,
@@ -104,7 +104,7 @@ Work in your own worktree: git -C ${REPO} fetch origin && git -C ${REPO} worktre
 All of these are required:
 1. The branch contains the current origin/master, and tools/check-commits.sh origin/master passes: every commit configures, builds and passes CTest.
 2. The last commit passes CTest with -fsanitize=address,undefined.
-3. ${test ? `git diff ${test.sha} HEAD -- ${test.files.map((f) => `'${f}'`).join(' ')} shows nothing but the PENDING removal. That hash is the author's version: it stays readable in the shared repository after a rebase, so always use it and never a rebased copy. Any other difference is blocking. The test really covers the issue's "Done when": break the feature on purpose and confirm the test fails.` : 'The change is purely mechanical and loses nothing: prove it (for example git diff --ignore-space-at-eol, or comparing object files).'}
+3. ${test ? `git diff ${test.sha} HEAD -- ${test.files.map((f) => `'${f}'`).join(' ')} shows nothing but the PENDING removal. That hash is the author's version: it stays readable in the shared repository after a rebase, so always use it and never a rebased copy. Any other difference is blocking. CMakeLists.txt is not in that list, so check separately that the test is still registered, enabled, and run with the same arguments and environment, and is no longer PENDING. The test really covers the issue's "Done when": break the feature on purpose and confirm the test fails.` : 'The change is purely mechanical and loses nothing: prove it (for example git diff --ignore-space-at-eol, or comparing object files).'}
 4. You ran the game or the test yourself and saw the behaviour. Open every new or changed picture with the Read tool: reject black frames, missing textures, garbage geometry or wrong colours.
 5. Read the changed code with its callers. Reject wrong behaviour, memory errors, unchecked input, dropped original behaviour, fakes, silent failures, unrelated changes, CD files or code copied from CroMagRally.
 Put defects of the acceptance test itself in testDefects, everything else that blocks in blocking. Approve only if both are empty. Style preferences do not block. Post the review with gh pr review ${pr} --comment --body-file <file>. Do not merge.${earlier.length ? `\nThis is a re-review. Check that each earlier point is really fixed, then review the whole branch again:\n- ${earlier.join('\n- ')}` : ''}`,
@@ -156,8 +156,8 @@ for (let round = 0; ; round++) {
   await agent(`${CTX}
 
 You are the IMPLEMENTER of PR #${impl.pr}, branch port/${ISSUE}, worktree ${TREE}. Fix these blocking review points:
-- ${verdict.blocking.join('\n- ') || '(none in the code; make the updated acceptance test pass)'}
-Fold each fix into the commit it belongs to (git commit --fixup, then git rebase --autosquash) so that every commit stays good. Do not edit the acceptance test files at all${test ? ` (${test.files.join(', ')})` : ''}, except to remove the PENDING mark; their author may have just updated them, and your code must pass the current version. If a point is wrong, answer it on the PR with evidence.
+- ${(test ? verdict.blocking : earlier).join('\n- ') || '(none in the code; make the updated acceptance test pass)'}
+Fold each fix into the commit it belongs to (git commit --fixup, then git rebase --autosquash) so that every commit stays good. ${test ? `Do not edit the acceptance test files (${test.files.join(', ')}) or the test's registration in CMakeLists.txt, except to remove the PENDING mark; their author may have just updated them, and your code must pass the current version. ` : ''}If a point is wrong, answer it on the PR with evidence.
 Then rebase on origin/master, rerun tools/check-commits.sh origin/master and the sanitizer build, and push with --force-with-lease.`,
     { ...AGENT, label: `fix #${impl.pr} r${round}`, phase: 'Review' })
 }
