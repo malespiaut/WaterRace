@@ -1,7 +1,7 @@
 export const meta = {
   name: 'finish-port',
   description: 'Land one port task: acceptance test first, then implementation, then independent review',
-  whenToUse: 'Run by scriptPath with args {issue: N, acceptance?: false}. On "merge-ready" the main session merges with gh pr merge <pr> --rebase --match-head-commit <sha>, confirms the issue closed, pulls master and starts the next task.',
+  whenToUse: 'Run by scriptPath with args {issue: N, acceptance?: false, resume?: {pr, test: {sha, files} | null}}. On "merge-ready" the main session merges with gh pr merge <pr> --rebase --match-head-commit <sha>, confirms the issue closed, pulls master and starts the next task.',
   phases: [
     { title: 'Accept', detail: 'write the acceptance test and show it failing' },
     { title: 'Build', detail: 'implement in small commits until it passes, open the PR' },
@@ -9,7 +9,7 @@ export const meta = {
   ],
 }
 
-// args: { issue: number, acceptance?: boolean }  -- acceptance:false for mechanical tasks with no behaviour to test
+// args: { issue: number, acceptance?: boolean, resume?: object }  -- acceptance:false for mechanical tasks with no behaviour to test
 const ISSUE = args && args.issue
 if (!Number.isInteger(ISSUE)) throw new Error('args must be an object with an integer issue, e.g. {issue: 83}')
 const MAX_FIX_ROUNDS = 2
@@ -122,15 +122,16 @@ COMMENT>>>`, { ...AGENT, label: `block #${ISSUE}` })
   return { status: 'blocked', issue: ISSUE, reason }
 }
 
-let test = null
-if (args.acceptance !== false) {
+// resume: {pr, test: {sha, files} or null} starts at the review of work that an earlier, stopped run left on the branch
+let test = args.resume ? args.resume.test : null
+if (!args.resume && args.acceptance !== false) {
   phase('Accept')
   test = await writeTest()
   if (!test || !test.ok) return block(`No valid acceptance test: ${test ? test.failure : 'agent failed'}`)
 }
 
 phase('Build')
-let impl = await implement(test)
+let impl = args.resume ? { pr: args.resume.pr } : await implement(test)
 if (impl && impl.testObjection && test) {
   log(`#${ISSUE}: implementer objects to the test`)
   const revised = await reviseTest(impl.testObjection)
