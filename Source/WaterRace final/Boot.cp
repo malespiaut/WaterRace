@@ -84,6 +84,11 @@ static GammaInfo		gOverlay = {0, 0, 0, 0};
 static Boolean			gFrameBegun = false,
 						gScreenshotRequested = false;
 static volatile sig_atomic_t	gSnapshotRequested = 0;
+static Boolean			gKeyDown[SDL_SCANCODE_COUNT],
+						gMouseDown = false;
+static float			gMouseX = 0,
+						gMouseY = 0;
+static SDL_KeyboardEvent	gKeyPress;		// the first one since the last OSEventAvail; type 0 if none
 
 //ROUTINES:
 
@@ -481,22 +486,53 @@ void Boot_InterfaceToWindow(const Rect* r, int* x, int* y, int* width, int* heig
 	*height = SDL_lroundf(bottom + (kWindowHeight - r->top) * scale) - *y;
 }
 
+// Takes every event off the SDL queue and keeps the key and mouse state from them. The only reader of the queue once
+// the game runs: SDL_GetKeyboardState and SDL_GetMouseState do not see the events that SDL_PushEvent adds.
+static void Port_PumpEvents()
+{
+	SDL_Event		event;
+
+	while(SDL_PollEvent(&event))
+	switch(event.type) {
+		case SDL_EVENT_KEY_DOWN:
+		if(gKeyPress.type == 0)
+		gKeyPress = event.key;
+		// fallthrough
+		case SDL_EVENT_KEY_UP:
+		gKeyDown[event.key.scancode] = event.key.down;
+		break;
+
+		case SDL_EVENT_MOUSE_MOTION:
+		gMouseX = event.motion.x;
+		gMouseY = event.motion.y;
+		break;
+
+		case SDL_EVENT_MOUSE_BUTTON_DOWN:
+		case SDL_EVENT_MOUSE_BUTTON_UP:
+		if(event.button.button == SDL_BUTTON_LEFT)
+		gMouseDown = event.button.down;
+		break;
+	}
+}
+
 // GetMouse in 640x480 interface coordinates: the inverse of the letterbox above (PORTING.md sec. 6.4).
-// Pumps SDL events, so Button() sees the current state too.
 void Port_GetMouse(Point* mouseLoc)
 {
 	int				windowWidth,
 					windowHeight;
-	float			x,
-					y,
-					scale;
+	float			scale;
 
-	SDL_PumpEvents();
-	SDL_GetMouseState(&x, &y);
+	Port_PumpEvents();
 	SDL_GetWindowSize(gSDLWindow, &windowWidth, &windowHeight);
 	scale = SDL_min((float) windowWidth / kWindowWidth, (float) windowHeight / kWindowHeight);
-	mouseLoc->h = (short) SDL_floorf((x - (windowWidth - kWindowWidth * scale) / 2) / scale);
-	mouseLoc->v = (short) SDL_floorf((y - (windowHeight - kWindowHeight * scale) / 2) / scale);
+	mouseLoc->h = (short) SDL_floorf((gMouseX - (windowWidth - kWindowWidth * scale) / 2) / scale);
+	mouseLoc->v = (short) SDL_floorf((gMouseY - (windowHeight - kWindowHeight * scale) / 2) / scale);
+}
+
+Boolean Port_Button()
+{
+	Port_PumpEvents();
+	return gMouseDown;
 }
 
 Boolean PtInRect(Point pt, const Rect* r)
@@ -522,25 +558,43 @@ static UInt32 Port_MacKeyCode(SDL_Scancode scancode)
 	}
 }
 
-// Drains the SDL event queue and reports its first key press as a keyDown/autoKey event, with the
-// key's character (SDL keycodes are ASCII for letters) and its Mac key code. The mask is ignored: the callers pass everyEvent.
-// shortcut: removes the events (Pomme's FlushEvents is a no-op, the callers flush right after); peek if a caller ever relies on them staying
+// The keys that are down, by Mac key code, in the byte order of IsKeyDown (Keys.h). A key that Port_MacKeyCode does not
+// know sets the unused code 0x7F, for the screens that any key ends. Scancodes after the right GUI key are not on a
+// Mac keyboard (volume, media...).
+void Port_GetKeys(KeyMap theKeys)
+{
+	int				i;
+	UInt32			code;
+
+	Port_PumpEvents();
+	memset(theKeys, 0, sizeof(KeyMap));
+	for(i = 0; i <= SDL_SCANCODE_RGUI; ++i)
+	if(gKeyDown[i]) {
+		code = Port_MacKeyCode((SDL_Scancode) i) & 0x7F;
+		((unsigned char*) theKeys)[code / 8] |= 1 << (code % 8);
+	}
+}
+
+// Reports the first key press since the last call as a keyDown/autoKey event, with the key's character (SDL keycodes
+// are ASCII for letters) and its Mac key code. The mask is ignored: the callers pass everyEvent.
+// shortcut: forgets the presses (Pomme's FlushEvents is a no-op, the callers flush right after); keep them if a caller ever relies on them staying
 Boolean OSEventAvail(SInt16 mask, EventRecord* theEvent)
 {
-	SDL_Event		event;
-	Boolean			found = false;
+	SDL_KeyboardEvent	key;
 
-	while(SDL_PollEvent(&event))
-	if(event.type == SDL_EVENT_KEY_DOWN && !found) {
-		found = true;
-		theEvent->what = event.key.repeat ? autoKey : keyDown;
-		theEvent->message = (event.key.key & charCodeMask) | (Port_MacKeyCode(event.key.scancode) << 8);
-		theEvent->when = TickCount();
-		Port_GetMouse(&theEvent->where);
-		theEvent->modifiers = 0;
-	}
+	Port_PumpEvents();
+	key = gKeyPress;
+	gKeyPress.type = SDL_EVENT_FIRST;
+	if(key.type == 0)
+	return false;
 
-	return found;
+	theEvent->what = key.repeat ? autoKey : keyDown;
+	theEvent->message = (key.key & charCodeMask) | (Port_MacKeyCode(key.scancode) << 8);
+	theEvent->when = TickCount();
+	Port_GetMouse(&theEvent->where);
+	theEvent->modifiers = 0;
+
+	return true;
 }
 
 // Uploads the damaged region of Pomme's screen port (ARGB32, A first in memory) to the port texture.
