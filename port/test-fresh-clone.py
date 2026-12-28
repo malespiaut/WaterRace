@@ -7,8 +7,9 @@ Tests the commit SOURCE_DIR is at, not its uncommitted changes. Clones it to a t
 - the clone holds each resource fork as an AppleDouble NAME.rsrc with the original bytes (recorded checksums), and no
   raw copy of it;
 - a plain configure and build succeeds, and a second build does not write the game's data again;
-- the game boots, exits cleanly and shows its artwork when it is started from its own folder, from an empty folder, and
-  when its folder was copied elsewhere and the clone is gone (so it finds its data from the executable's location);
+- with the test driver, which a plain build does not have, the game boots, exits cleanly and shows its artwork when
+  it is started from its own folder, from an empty folder, and when its folder was copied elsewhere and the clone is gone
+  (so it finds its data from the executable's location);
 - the game creates "Add ons" and "Pilots" if they are missing.
 Prints one line per failure. Exits 0 or 1, also on a timeout or a crash of the game. Needs Pillow, like the tools.
 """
@@ -26,6 +27,8 @@ from pathlib import Path
 
 from PIL import Image, ImageChops
 
+from playscript import play
+
 APP_FORK = "WaterRace 1.0.1 [English].rsrc"
 # SHA-256 of the resource forks: the raw NAME.rsrc_fork files at bb3c6a7, and the 1.0.1 CD's English application.
 FORKS = {
@@ -34,14 +37,14 @@ FORKS = {
 	"WaterRace Data/Core/Logo Intro.rsrc": "053e83b16faafbfef87981633f96f3704434cb73c1b9b9f9a3a823516f0da1f2",
 	APP_FORK: "ebd094d9626a1eb610952fc9ee42de24fede067803718164df9a81522b18a9b0",
 }
-LOGO_FRAME = 62  # last frame of the FT logo's fade-in, see check-ft-logo.py
-INTRO_TIME = 150  # 1/100 s into the Logo Intro: the model is on screen, see check-intro.py
+# The FT logo stays from tick 40 to tick 220, then the Logo Intro plays until tick 750, its "Water" from tick 500: see test-screens.py
+SCRIPT = "ticks 60\nsnapshot logo.png\nticks 480\nsnapshot intro.png\nquit\n"
 
 failures = 0
 deadline = time.monotonic() + 840  # before CTest's own timeout, which it does not take as an expected failure
 source = Path(sys.argv[1]).resolve()
-# No GIT_*: a hook's GIT_DIR would redirect git. No WATERRACE_*: the game's debug hooks.
-env = {name: value for name, value in os.environ.items() if not name.startswith(("GIT_", "WATERRACE_"))}
+# No GIT_*: a hook's GIT_DIR would redirect git.
+env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
 env["CMAKE_BUILD_PARALLEL_LEVEL"] = str(os.cpu_count())
 if shutil.which("ccache"):
 	env.update(CMAKE_CXX_COMPILER_LAUNCHER="ccache", CMAKE_C_COMPILER_LAUNCHER="ccache", CCACHE_NOHASHDIR="1")
@@ -58,14 +61,14 @@ def check(ok, message, output=""):
 	return ok
 
 
-def run(*command, cwd, timeout=840, **extra_env):
+def run(*command, cwd):
 	"""Returns the exit code (None on a timeout) and the output (stdout and stderr)."""
 	log = scratch / "log"
 	with open(log, "wb") as out:
-		process = subprocess.Popen(command, cwd=cwd, env={**env, **extra_env}, stdin=subprocess.DEVNULL, stdout=out,
+		process = subprocess.Popen(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=out,
 			stderr=subprocess.STDOUT, start_new_session=True)
 		try:
-			code = process.wait(max(1, min(timeout, deadline - time.monotonic())))
+			code = process.wait(max(1, deadline - time.monotonic()))
 		except subprocess.TimeoutExpired:
 			os.killpg(process.pid, signal.SIGKILL)
 			process.wait()
@@ -113,39 +116,29 @@ def data_state(folder):
 
 
 def check_start(where, game, cwd):
-	def start(**hooks):
-		code, output = run(str(game), cwd=cwd, timeout=120, WATERRACE_WINDOW_SIZE="640x480",
-			XDG_CONFIG_HOME=str(scratch / "home"), XDG_DATA_HOME=str(scratch / "home"), **hooks)
-		ok = code == 0 and "Boot: Boot_Sequence done\n" in output and "Boot: Demo_Play\n" in output
-		# Boot_Sequence goes on after some errors, and the game exits with 0 after a fatal one.
-		ok = ok and "failed with error" not in output and "unimplemented" not in output
-		return check(ok, f"started {where} with {hooks}: no clean boot and exit (exit code {code})", output)
-
-	def picture(**hooks):
-		shot.unlink(missing_ok=True)
-		if start(WATERRACE_SCREENSHOT=str(shot), **hooks) and check(shot.exists(), f"started {where}: no screenshot"):
-			return Image.open(shot).convert("RGB")
-
-	shot = scratch / "shot.png"
-	if not start(WATERRACE_BOOT_ONLY="1"):
+	"""Starts the game in the directory cwd, where it leaves the files of the script."""
+	result = play(game, SCRIPT, cwd, max(1, min(150, deadline - time.monotonic())))
+	ok = result.code == 0 and "Boot: Boot_Sequence done\n" in result.log and "Boot: Demo_Play\n" in result.log
+	# Boot_Sequence goes on after some errors, and the game exits with 0 after a fatal one.
+	ok = ok and "failed with error" not in result.log and "unimplemented" not in result.log
+	if not check(ok, f"started {where}: no clean boot and exit ({result.killed or result.code})", result.log):
+		return
+	if not check({"logo.png", "intro.png"} <= result.snapshots.keys(), f"started {where}: no screenshot", result.log):
 		return
 
-	frame = picture(WATERRACE_SCREENSHOT_FRAME=str(LOGO_FRAME))
-	if frame:
-		left, top = (640 - logo.width) // 2, (480 - logo.height) // 2
-		shown = frame.crop((left, top, left + logo.width, top + logo.height))
-		check(ImageChops.difference(shown, logo).getbbox() is None, f"started {where}: the FT logo is not Interface PNG/128.png")
+	frame = Image.open(result.snapshots["logo.png"]).convert("RGB")
+	left, top = (640 - logo.width) // 2, (480 - logo.height) // 2
+	shown = frame.crop((left, top, left + logo.width, top + logo.height))
+	check(ImageChops.difference(shown, logo).getbbox() is None, f"started {where}: the FT logo is not Interface PNG/128.png")
 
-	frame = picture(WATERRACE_SCREENSHOT_TIME=str(INTRO_TIME))
-	if frame:
-		lit = sum(frame.convert("L").histogram()[49:]) / (640 * 480)
-		check(lit > 0.004, f"started {where}: the Logo Intro shows no model ({lit:.4f} of the picture is lit)")
+	frame = Image.open(result.snapshots["intro.png"]).convert("RGB")
+	lit = sum(frame.convert("L").histogram()[49:]) / (640 * 480)
+	check(lit > 0.05, f"started {where}: the Logo Intro shows no model ({lit:.4f} of the picture is lit)")
 
 
 with tempfile.TemporaryDirectory(prefix="waterrace-") as tmp:
 	scratch = Path(tmp).resolve()
-	clone, empty, moved = scratch / "clone", scratch / "empty", scratch / "moved"
-	empty.mkdir()
+	clone, moved = scratch / "clone", scratch / "moved"
 	env["CCACHE_BASEDIR"] = str(scratch)
 
 	step("git", "clone", "-q", "--shared", source, clone, cwd=scratch)
@@ -167,13 +160,15 @@ with tempfile.TemporaryDirectory(prefix="waterrace-") as tmp:
 		step("cmake", "--build", "build", cwd=clone)
 		check(data_state(game.parent) == before, "a second build writes the game's data again")
 
+	step("cmake", "-DWATERRACE_TESTING=ON", "build", cwd=clone)
+	step("cmake", "--build", "build", "--target", "WaterRace", cwd=clone)
 	check_start("from its own folder", game, game.parent)
-	check_start("from an empty folder", game, empty)
+	check_start("from an empty folder", game, scratch / "empty")
 
 	shutil.copytree(game.parent, moved, ignore=shutil.ignore_patterns("CMakeFiles", "Testing", "Pomme", "*.a", "test-*",
 		"Add ons", "Pilots"))
 	clone.rename(scratch / "gone")
-	check_start("from an empty folder, after its folder was copied", moved / game.name, empty)
+	check_start("from an empty folder, after its folder was copied", moved / game.name, scratch / "empty-2")
 	for name in ("Add ons", "Pilots"):
 		check((moved / "WaterRace Data" / name).is_dir(), f'the game does not create "WaterRace Data/{name}"')
 
