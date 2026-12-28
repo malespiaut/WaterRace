@@ -110,7 +110,7 @@ From `Shaders/*.cp`, `Projection Utils.h`, `Infinity.cp` and `Post FX/*.cp`:
 |---|---|---|
 | Screen-space vertices `x,y` (pixels), `z` ∈ [0,1], `invW`, perspective-correct `uOverW/vOverW` | `glVertex4f(x·w, y·w, z·w, w)` with `w = 1/invW`, plus a fixed projection (§4.3). GL interpolates texcoords and colours perspective-correctly. | 1.0 |
 | Indexed tri meshes (`QASubmitVertices*` + `QADrawTriMesh*`), `QADrawTriGouraud`, `QADrawLine` | Vertex arrays + `glDrawElements(GL_TRIANGLES / GL_LINES)` | 1.1 |
-| Texture formats `RGB16`, `ARGB16` (1-bit alpha), `ARGB32` | Everything as `GL_RGBA8`; `GL_CLAMP_TO_EDGE` | 1.2 |
+| Texture formats `RGB16`, `ARGB16` (1-bit alpha), `ARGB32` | Everything as `GL_RGBA8`. Textures wrap with `GL_REPEAT`, bitmaps with `GL_CLAMP_TO_EDGE` | 1.2 |
 | `kQATextureOp_None / Modulate` | `GL_TEXTURE_ENV_MODE` = `GL_REPLACE` / `GL_MODULATE` (primary colour = `kd_r,kd_g,kd_b,a`) | 1.0 |
 | `kQATextureOp_Highlight` (adds specular `ks_r,ks_g,ks_b` after modulation) | `GL_COLOR_SUM` + `glSecondaryColor3f(ks)` | **1.4** |
 | Fog linear / exp / exp² over **eye depth** | `GL_FOG` with `GL_FOG_COORD_SRC = GL_FOG_COORD`, `glFogCoordf(w)` | **1.4** |

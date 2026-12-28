@@ -185,6 +185,20 @@ static void TestTextures(TQAEngine* engine, TQADrawContext* c)
 		}
 	CHECK(checked > 50);
 
+	// Beyond 0..1 a mesh repeats its texture, as the sea and the ground do: u from 1 to 2 and v from 0 down to -1 show it once more.
+	{
+		TQAVTexture			v[4] = {VT(0, 0, 1, 1, 0, 1), VT(256, 0, 1, 2, 0, 1), VT(256, 256, 1, 2, -1, 1), VT(0, 256, 1, 1, -1, 1)};
+		TQAIndexedTriangle	tris[2] = {{{0, 1, 2}, 0}, {{2, 3, 0}, 0}};
+
+		QARenderStart(c, nullptr, nullptr);
+		QASubmitVerticesTexture(c, 4, v);
+		QADrawTriMeshTexture(c, 2, tris);
+		for(auto& p : kPoints) {
+			Texel(venice[0], p[0], p[1], t);
+			CHECK_PIXEL(p[0], p[1], t[0], t[1], t[2]);
+		}
+	}
+
 	// Filters, Vto1 magnified 3x (texel k centred on pixel 3k+1): Fast is the nearest texel, Mid
 	// interpolates. Then Vto1 shown at quarter size: Best samples mip level 2 (bilinear on level 0 would not).
 	QARenderStart(c, nullptr, nullptr);

@@ -512,8 +512,12 @@ TQAError QATextureNew(TQAEngine*, long flags, long pixelFormat, const TQAImage* 
 		delete newTexture;
 		newTexture = nil;
 	}
-	else
-	newTexture->mipmap = flags & kQATexture_Mipmap;
+	else {
+		newTexture->mipmap = flags & kQATexture_Mipmap;
+		// RAVE's default for a texture, unlike a bitmap: the meshes of the sea and the ground tile theirs
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+	}
 
 	*texture = newTexture;
 	return theError;
