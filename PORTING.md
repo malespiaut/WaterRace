@@ -97,6 +97,8 @@ GL (`glBegin`/`glEnd`, `glFogf`, `glAlphaFunc`, `glLightfv`, `glMatrixMode`).
   already projected).
 - The game checks the version at startup. Below 1.4 it shows a message and exits with an error,
   also if the driver has `EXT_secondary_color` and `EXT_fog_coord`.
+- A debug build checks `glGetError` once per frame and logs an error. With `WATERRACE_TESTING`, an
+  error also ends the game, so that tests fail.
 - Shaders would only help if transform and lighting moved to the GPU, which means rewriting
   the engine. Out of scope.
 
