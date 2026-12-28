@@ -247,8 +247,11 @@ static void TestTextures(TQAEngine* engine, TQADrawContext* c)
 	bv.y = 210;
 	QADrawBitmap(c, &bv, gworld);
 	QASetFloat(c, kQATag_BitmapScale_x, 1);
-	CHECK_PIXEL(11, 210, 1, 0, 0);
-	CHECK_PIXEL(12, 210, 0, 0x80 / 255.0f, 1);
+	// Interpolated like the interface around it, but not at the edges: pixel centres are at texel coordinates 0.25, 0.75, 1.25, 1.75
+	CHECK_PIXEL(10, 210, 1, 0, 0);
+	CHECK_PIXEL(11, 210, 0.75f, 0.25f * 0x80 / 255, 0.25f);
+	CHECK_PIXEL(12, 210, 0.25f, 0.75f * 0x80 / 255, 0.75f);
+	CHECK_PIXEL(13, 210, 0, 0x80 / 255.0f, 1);
 	QARenderEnd(c, nullptr);
 
 	QASetInt(c, kQATag_ZFunction, kQAZFunction_LT);

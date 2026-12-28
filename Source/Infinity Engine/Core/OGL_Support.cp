@@ -606,7 +606,8 @@ void QADrawBitmap(TQADrawContext* drawContext, TQAVGouraud* v, TQABitmap* bitmap
 					s = (float) bitmap->width / OGL_TextureSize(bitmap->width),
 					t = (float) bitmap->height / OGL_TextureSize(bitmap->height);
 
-	Context_BindTexture(drawContext, bitmap->name, false, kQATextureFilter_Fast, kQATextureOp_None);
+	// Filtered like the interface around it (Boot_UploadPort), so that no edge shows in a scaled window
+	Context_BindTexture(drawContext, bitmap->name, false, kQATextureFilter_Mid, kQATextureOp_None);
 	glDisable(GL_FOG);
 	glColor4f(1, 1, 1, v->a);
 	glBegin(GL_QUADS);

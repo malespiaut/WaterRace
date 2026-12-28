@@ -36,8 +36,6 @@
 
 //CONSTANTES:
 
-#define					kPortTextureWidth			1024		// power of two: GL 1.4 has no NPOT textures
-#define					kPortTextureHeight			512
 #define					kFadeStepNS					(10 * SDL_NS_PER_MS)	// one gamma step per 10 ms, as on the Mac
 #define					kFrameNS					(SDL_NS_PER_SECOND / 60)	// how old the picture gets while the game only waits
 
@@ -66,6 +64,9 @@ static GammaInfo		gOverlay = {0, 0, 0, 0};
 static Boolean			gFrameBegun = false;
 
 //ROUTINES:
+
+int OGL_TextureSize(int size);	// OGL_Support.cp
+void OGL_UploadImage(GLenum format, GLenum type, const void* pixels, int rowLength, int width, int height, const Rect* part);
 
 // The window's drawable size in pixels: the size of a kInfinityRenderingFlag_FullWindow context.
 void Boot_GetWindowSize(int* width, int* height)
@@ -120,7 +121,7 @@ static Boolean Boot_UploadPort(Rect* damage)
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, kPortTextureWidth, kPortTextureHeight, 0, GL_BGRA, GL_UNSIGNED_BYTE, nil);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, OGL_TextureSize(kWindowWidth), OGL_TextureSize(kWindowHeight), 0, GL_BGRA, GL_UNSIGNED_BYTE, nil);
 		DamagePortRegion(&port->portRect);
 	}
 
@@ -132,17 +133,9 @@ static Boolean Boot_UploadPort(Rect* damage)
 		r.bottom = SDL_min(r.bottom, kWindowHeight);
 		if(r.left < r.right && r.top < r.bottom) {
 			glBindTexture(GL_TEXTURE_2D, gPortTexture);
-			glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-			glPixelStorei(GL_UNPACK_ROW_LENGTH, kWindowWidth);
-			glPixelStorei(GL_UNPACK_SKIP_PIXELS, r.left);
-			glPixelStorei(GL_UNPACK_SKIP_ROWS, r.top);
 			// Bytes A,R,G,B read as a native 32-bit word: 8_8_8_8 on little endian, 8_8_8_8_REV on big endian.
-			glTexSubImage2D(GL_TEXTURE_2D, 0, r.left, r.top, r.right - r.left, r.bottom - r.top, GL_BGRA,
-				SDL_BYTEORDER == SDL_LIL_ENDIAN ? GL_UNSIGNED_INT_8_8_8_8 : GL_UNSIGNED_INT_8_8_8_8_REV,
-				GetPixBaseAddr(GetGWorldPixMap(port)));
-			glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-			glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
-			glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+			OGL_UploadImage(GL_BGRA, SDL_BYTEORDER == SDL_LIL_ENDIAN ? GL_UNSIGNED_INT_8_8_8_8 : GL_UNSIGNED_INT_8_8_8_8_REV,
+				GetPixBaseAddr(GetGWorldPixMap(port)), kWindowWidth, kWindowWidth, kWindowHeight, &r);
 		}
 		ClearPortDamage();
 	}
@@ -194,10 +187,8 @@ static void Boot_NewScreenTexture(int width, int height)
 
 	gScreenWidth = width;
 	gScreenHeight = height;
-	for(gScreenTextureWidth = 1; gScreenTextureWidth < width; gScreenTextureWidth *= 2)
-	;
-	for(gScreenTextureHeight = 1; gScreenTextureHeight < height; gScreenTextureHeight *= 2)
-	;
+	gScreenTextureWidth = OGL_TextureSize(width);
+	gScreenTextureHeight = OGL_TextureSize(height);
 	glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxSize);
 	if(gScreenTextureWidth > maxSize || gScreenTextureHeight > maxSize) {
 		fprintf(stderr, "Boot: no texture for a %dx%d window, fades will not show the 3D image\n", width, height);
@@ -266,7 +257,7 @@ void Boot_BeginFrame()
 		Boot_InterfaceToWindow(&interfaceRect, &x, &y, &width, &height);
 		glViewport(x, y, width, height);
 		glBindTexture(GL_TEXTURE_2D, gPortTexture);
-		Boot_DrawQuad((float) kWindowWidth / kPortTextureWidth, (float) kWindowHeight / kPortTextureHeight);
+		Boot_DrawQuad((float) kWindowWidth / OGL_TextureSize(kWindowWidth), (float) kWindowHeight / OGL_TextureSize(kWindowHeight));
 		glDisable(GL_SCISSOR_TEST);
 	}
 	glDisable(GL_TEXTURE_2D);
