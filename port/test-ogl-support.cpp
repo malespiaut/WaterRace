@@ -1,4 +1,4 @@
-// OGL_Support.cp test (needs a display: ctest runs it under xvfb-run). Draws pre-projected Gouraud
+// OGL_Support.cp test. Draws pre-projected Gouraud
 // triangles, meshes and lines through the RAVE calls into a 640x480 window and checks pixels for
 // colour interpolation, depth test, blend modes, scissor and the ImageBufferInitialize notice method.
 // Then real converted textures (WaterRace Data/Textures) are drawn with each texture op and filter,

@@ -1,4 +1,4 @@
-// Logo Intro load test (issue #43): opens a GL window (xvfb-run), then runs InfinityPlayer_LoadAnimation on
+// Logo Intro load test (issue #43): opens a GL window, then runs InfinityPlayer_LoadAnimation on
 // "WaterRace Data/Core/Logo Intro" with the default texture set, as Demo_Play does. Logs the script's animation
 // count, duration and the uploaded texture sizes, and checks they are plausible.
 // Linked with every game file; Boot.cp is included here so its main() can be renamed.

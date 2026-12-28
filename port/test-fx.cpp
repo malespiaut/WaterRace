@@ -1,4 +1,4 @@
-// FX shaders on GL (issue #46): opens the game window (xvfb-run) and draws one frame of a scene through the engine's
+// FX shaders on GL (issue #46): opens the game window and draws one frame of a scene through the engine's
 // own shaders: a sky (Terrain_RenderSky), a sprite shape (Sprite_DrawShape), two particle bursts (Particle_DrawShape),
 // a lens shape (Shape_DrawLens), a wireframe cube (WireFrame_DrawShape_NoShading) and the Post FX lens flare.
 // Each FX is checked against a software composite of the quads the shader submitted (vTextureBuffer) over the
