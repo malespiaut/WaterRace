@@ -137,6 +137,10 @@ waterrace_add_test(NAME datacheck COMMAND sh -c "\"$1\" tools/metadump.py 'Water
 add_test(NAME presets COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-presets.py ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}/presets)
 set_tests_properties(presets PROPERTIES TIMEOUT 1200 RUN_SERIAL TRUE)
 
+# A fresh clone starts the game without the CD (#85): clones HEAD to a temporary directory and builds it there
+waterrace_add_test(NAME fresh-clone COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-fresh-clone.py ${CMAKE_SOURCE_DIR} PENDING)
+set_tests_properties(fresh-clone PROPERTIES TIMEOUT 900 RUN_SERIAL TRUE)
+
 # Logo Intro load test (#43): InfinityPlayer_LoadAnimation with the default texture set, on GL
 waterrace_add_test(NAME player COMMAND test-player)
 

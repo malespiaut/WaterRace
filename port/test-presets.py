@@ -25,7 +25,7 @@ import xml.etree.ElementTree
 from pathlib import Path
 
 TESTS = ["texture-loader", "textures", "ogl-support", "metafile", "text-engine", "terrain", "datacheck", "player", "fx"]
-SELF = "^presets$"  # the nested CTest must not run this test again
+SKIP = "^(presets|fresh-clone)$"  # this test itself, and one that builds again from git: the copy is no repository
 
 # name, shell command, PENDING, does CTest accept it
 PROBES = [
@@ -108,7 +108,7 @@ def check_preset(preset):
 	tests = registered("--preset", preset)
 	junit = scratch / "junit.xml"
 	junit.unlink(missing_ok=True)
-	step("ctest", "--preset", preset, "-E", SELF, "--output-on-failure", "--output-junit", str(junit))
+	step("ctest", "--preset", preset, "-E", SKIP, "--output-on-failure", "--output-junit", str(junit))
 	status = {}
 	if check(junit.exists(), f"{preset}: ctest ran no test"):
 		status = {case.get("name"): case.get("status") for case in xml.etree.ElementTree.parse(junit).iter("testcase")}
