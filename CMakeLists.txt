@@ -7,6 +7,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Debug CACHE STRING "Debug, Release, RelWithDebInfo or MinSizeRel" FORCE)
 endif()
+option(SANITIZE "Build the game, Pomme and the tests with ASan and UBSan; any report is fatal" OFF)
+if(SANITIZE)
+  add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all)
+  add_link_options(-fsanitize=address,undefined)
+endif()
 find_package(SDL3 CONFIG REQUIRED)
 find_package(OpenGL REQUIRED)
 
@@ -93,6 +98,10 @@ function(waterrace_add_test)
     WILL_FAIL ${arg_PENDING}
     ENVIRONMENT "SDL_VIDEO_DRIVER=offscreen;SDL_AUDIO_DRIVER=dummy;LIBGL_ALWAYS_SOFTWARE=1"
     ENVIRONMENT_MODIFICATION "DISPLAY=unset:;WAYLAND_DISPLAY=unset:")
+  if(SANITIZE)
+    # No leak detection: the original code keeps its data until it exits.
+    set_property(TEST ${arg_NAME} APPEND PROPERTY ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0")
+  endif()
 endfunction()
 
 foreach(test IN ITEMS texture-loader textures ogl-support metafile text-engine terrain datacheck player fx)
@@ -120,13 +129,9 @@ waterrace_add_test(NAME text-engine COMMAND test-text-engine)
 # Practice Zone load test (#45): Terrain, TerrainMesh, SeaMesh, View and the texture lists read from the big-endian layout
 waterrace_add_test(NAME terrain COMMAND test-terrain)
 
-# P4 data check (#70): every MetaFile through the game's loaders under ASan/UBSan, dump diffed against tools/metadump.py
-target_compile_options(test-datacheck PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all)
-target_link_options(test-datacheck PRIVATE -fsanitize=address,undefined)
+# P4 data check (#70): every MetaFile through the game's loaders, dump diffed against tools/metadump.py
 waterrace_add_test(NAME datacheck COMMAND sh -c "\"$1\" tools/metadump.py 'WaterRace Data' > \"$3/metadump.txt\" && \"$2\" > \"$3/datacheck.txt\" && diff \"$3/metadump.txt\" \"$3/datacheck.txt\""
          sh ${Python3_EXECUTABLE} $<TARGET_FILE:test-datacheck> ${CMAKE_CURRENT_BINARY_DIR} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-# the loaders' callers own what they return; the test keeps it all
-set_property(TEST datacheck APPEND PROPERTY ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0")
 
 # The build itself (#84): presets, registered tests, waterrace_add_test(). Builds the game once per preset.
 # Pending: remove WILL_FAIL once the behaviour exists.
