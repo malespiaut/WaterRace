@@ -9,6 +9,8 @@ play(GAME, SCRIPT, FOLDER) writes the text SCRIPT to FOLDER/script, runs "GAME -
 A script is one command per line: wait SCREEN, ticks N, click X Y, move X Y, press X Y, release X Y, key NAME, hold NAME N,
 type TEXT, burst TEXT, close, refresh N, snapshot FILE.png, state FILE.json, quit. What the tests rely on:
 - SCREEN is the rest of the line: "wait main menu". A relative FILE is in the directory the game was started from;
+- wait takes the next time that SCREEN gets ready and that no earlier wait has used: at once if it came while the script did
+  something else (#87);
 - N is in ticks (1/60 s) of virtual time. NAME is SDL's name of the key ("Escape");
 - press, release, burst and close take no time: what they send, and what the next such command sends, arrives in the same
   event poll. burst presses and releases each key in turn. type and click wait after each event, as a slow user;
