@@ -6,12 +6,15 @@ play(GAME, SCRIPT, FOLDER) writes the text SCRIPT to FOLDER/script, runs "GAME -
 - log: what the game printed (stdout and stderr);
 - snapshots: name -> path of each .png the script wrote. state: name -> content of each .json it wrote.
 
-A script is one command per line: wait SCREEN, ticks N, click X Y, move X Y, key NAME, hold NAME N, type TEXT,
-snapshot FILE.png, state FILE.json, quit. What the tests rely on:
+A script is one command per line: wait SCREEN, ticks N, click X Y, move X Y, press X Y, release X Y, key NAME, hold NAME N,
+type TEXT, burst TEXT, close, refresh N, snapshot FILE.png, state FILE.json, quit. What the tests rely on:
 - SCREEN is the rest of the line: "wait main menu". A relative FILE is in the directory the game was started from;
 - N is in ticks (1/60 s) of virtual time. NAME is SDL's name of the key ("Escape");
-- a state file is a JSON object with at least "screen", the name of the last screen that was ready, and "ticks", the virtual
-  time since the start as an integer;
+- press, release, burst and close take no time: what they send, and what the next such command sends, arrives in the same
+  event poll. burst presses and releases each key in turn. type and click wait after each event, as a slow user;
+- close is a closed window: the quit event. refresh N makes the display show N frames per second instead of 60;
+- a state file is a JSON object with at least "screen", the name of the last screen that was ready, "ticks", the virtual time
+  since the start as an integer, and "ns", the same in nanoseconds;
 - the end of the script does not end the game: the script says quit, or makes the game exit. Otherwise the deadline ends it,
   and the exit code is 1.
 """

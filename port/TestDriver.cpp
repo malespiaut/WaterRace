@@ -21,7 +21,6 @@ extern SDL_Window* gSDLWindow;	// Boot.cp
 Boolean Boot_WriteScreenshot(const char* path);
 
 static const unsigned kDeadlineSeconds = 120;	// real time: 4 times the longest test in a sanitize build, 6 at once
-static const Uint64 kFrameNS = SDL_NS_PER_SECOND / 60;
 static const Uint64 kPollNS = 10000;	// for the loops that only read the clock or the input, and present nothing
 static const long kPressTicks = 6;	// how long a key or button stays down, then up: the menus poll once per frame
 
@@ -34,7 +33,7 @@ struct Step	// an event to push (type 0: none), then a wait
 static bool gPlaying = false;
 static std::ifstream gScript;
 static fs::path gFolder;	// where the game was started: Boot_Startup changes the working directory
-static Uint64 gNow = 0, gResumeTime = 0;
+static Uint64 gNow = 0, gResumeTime = 0, gFrameNS = SDL_NS_PER_SECOND / 60;
 static std::deque<Step> gSteps;
 static std::string gScreen, gAwaitedScreen, gSnapshot;	// the last two are empty when not waited for
 
@@ -80,7 +79,7 @@ static void AddMove(float x, float y)
 	gSteps.push_back(step);
 }
 
-static void AddButton(float x, float y, bool down)
+static void AddButton(float x, float y, bool down, long ticks = kPressTicks)
 {
 	Step step = {};
 
@@ -91,11 +90,11 @@ static void AddButton(float x, float y, bool down)
 	step.event.button.clicks = 1;
 	step.event.button.x = x;
 	step.event.button.y = y;
-	step.ticks = kPressTicks;
+	step.ticks = ticks;
 	gSteps.push_back(step);
 }
 
-static void AddKey(SDL_Scancode scancode, SDL_Keymod mod, long ticks)
+static void AddKey(SDL_Scancode scancode, SDL_Keymod mod, long ticks, long upTicks = kPressTicks)
 {
 	Step step = {};
 
@@ -110,7 +109,7 @@ static void AddKey(SDL_Scancode scancode, SDL_Keymod mod, long ticks)
 
 	step.event.key.type = SDL_EVENT_KEY_UP;
 	step.event.key.down = false;
-	step.ticks = kPressTicks;
+	step.ticks = upTicks;
 	gSteps.push_back(step);
 }
 
@@ -154,19 +153,29 @@ static void RunCommand(const std::string& line)
 		Fail("no key \"" + rest + "\"");
 		AddKey(scancode, SDL_KMOD_NONE, ticks);
 	}
-	else if(command == "type" && !rest.empty())
+	else if((command == "press" || command == "release") && ReadNumbers(rest, x, y))
+	AddButton(x, y, command == "press", 0);
+	else if(command == "close" && rest.empty()) {
+		Step step = {};
+		step.event.type = SDL_EVENT_QUIT;
+		gSteps.push_back(step);
+	}
+	else if(command == "refresh" && ReadNumbers(rest, ticks) && ticks > 0)
+	gFrameNS = SDL_NS_PER_SECOND / ticks;
+	else if((command == "type" || command == "burst") && !rest.empty())
 	for(unsigned char c : rest) {
 		SDL_Keymod mod = SDL_KMOD_NONE;
 		SDL_Scancode scancode = SDL_GetScancodeFromKey(c, &mod);
 		if(scancode == SDL_SCANCODE_UNKNOWN)
 		Fail(std::string("no key types '") + (char) c + "'");
-		AddKey(scancode, mod, kPressTicks);
+		ticks = command == "type" ? kPressTicks : 0;
+		AddKey(scancode, mod, ticks, ticks);
 	}
 	else if(command == "snapshot" && !rest.empty())
 	gSnapshot = rest;
 	else if(command == "state" && !rest.empty()) {
 		std::ofstream out(gFolder / rest);
-		out << "{\"screen\": \"" << gScreen << "\", \"ticks\": " << gNow * 60 / SDL_NS_PER_SECOND << "}\n";
+		out << "{\"screen\": \"" << gScreen << "\", \"ticks\": " << gNow * 60 / SDL_NS_PER_SECOND << ", \"ns\": " << gNow << "}\n";
 		out.close();
 		if(!out)
 		Fail("cannot write " + rest);
@@ -230,7 +239,7 @@ void TestDriver_PresentFrame()
 		gSnapshot.clear();
 		RunScript();
 	}
-	gNow += kFrameNS;
+	gNow += gFrameNS;
 }
 
 void TestDriver_ScreenReady(const char* screen)
@@ -238,6 +247,6 @@ void TestDriver_ScreenReady(const char* screen)
 	gScreen = screen;
 	if(gScreen == gAwaitedScreen) {
 		gAwaitedScreen.clear();
-		gResumeTime = gNow + kPressTicks * kFrameNS;	// the screen first drops the keys pressed before it
+		gResumeTime = gNow + kPressTicks * SDL_NS_PER_SECOND / 60;	// the screen first drops the keys pressed before it
 	}
 }
