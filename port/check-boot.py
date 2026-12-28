@@ -3,7 +3,7 @@
 when main() reaches Demo_Play, and checks that every Boot_Sequence step ran in order, with no
 link-stub (port_todo_fatal) abort and a clean exit.
 
-Usage: port/check-boot.py BINARY GAME_ROOT     (GAME_ROOT from port/stage-data.py)
+Usage: port/check-boot.py BINARY GAME_ROOT     (GAME_ROOT: the folder of BINARY)
 """
 import os
 import subprocess

@@ -3,7 +3,7 @@
 screenshots. Boot.cp paints a QuickDraw pattern into Pomme's 640x480 port, then fades it to black
 and back at frame 10 (fade frames 11-26 to black, 27-42 back in).
 
-Usage: port/check-compositor.py BINARY GAME_ROOT     (GAME_ROOT from port/stage-data.py)
+Usage: port/check-compositor.py BINARY GAME_ROOT     (GAME_ROOT: the folder of BINARY)
 """
 import os
 import subprocess

@@ -6,7 +6,7 @@ letterboxed context shows the model (enough lit, coloured pixels), the bars abov
 Writes the frames and a contact sheet (intro-sheet.png) to OUTDIR, to compare by eye with the
 reference frames of #34.
 
-Usage: port/check-intro.py BINARY GAME_ROOT [OUTDIR]     (GAME_ROOT from port/stage-data.py)
+Usage: port/check-intro.py BINARY GAME_ROOT [OUTDIR]     (GAME_ROOT: the folder of BINARY)
 """
 import os
 import subprocess
