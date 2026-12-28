@@ -4,6 +4,9 @@ cmake_minimum_required(VERSION 3.22)
 project(WaterRace CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Debug CACHE STRING "Debug, Release, RelWithDebInfo or MinSizeRel" FORCE)
+endif()
 find_package(SDL3 CONFIG REQUIRED)
 find_package(OpenGL REQUIRED)
 
@@ -49,7 +52,7 @@ message(STATUS "game sources: ${N_GAME}")
 add_library(WaterRaceCommon INTERFACE)
 target_include_directories(WaterRaceCommon INTERFACE ${INCLUDE_DIRS} port port/stubs Pomme/src)
 target_compile_definitions(WaterRaceCommon INTERFACE POMME_NO_SOUND_MIXER POMME_NO_VIDEO POMME_NO_QD3D)
-target_compile_options(WaterRaceCommon INTERFACE -w -include MacHeadersPPC++)
+target_compile_options(WaterRaceCommon INTERFACE -w -fno-strict-aliasing -include MacHeadersPPC++)  # the original code type-puns
 target_link_libraries(WaterRaceCommon INTERFACE Pomme SDL3::SDL3 OpenGL::GL)
 
 # Every game file but Boot.cp, which holds main(). A static library: a test that defines a function itself
