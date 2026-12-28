@@ -45,8 +45,6 @@
 #include				"Keys.h"
 
 #include				"stb_image.h"	// implementation in port/TextureLoader.cpp
-#define					STB_IMAGE_WRITE_IMPLEMENTATION
-#include				"stb_image_write.h"
 
 #if WATERRACE_TESTING
 #include				"TestDriver.h"
@@ -490,22 +488,6 @@ Boolean Boot_InitGL()
 	Boot_Error("OpenGL 1.4 (or 1.2 with EXT_secondary_color and EXT_fog_coord) is required.");
 
 	return ok;
-}
-
-// Writes the back buffer to a PNG (top row first). Returns true on success.
-Boolean Boot_WriteScreenshot(const char* path)
-{
-	int							width,
-								height;
-	std::vector<unsigned char>	pixels;
-
-	SDL_GetWindowSizeInPixels(gSDLWindow, &width, &height);
-	pixels.resize((size_t) width * height * 4);
-	glReadBuffer(GL_BACK);
-	glPixelStorei(GL_PACK_ALIGNMENT, 1);
-	glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-	stbi_flip_vertically_on_write(1);
-	return stbi_write_png(path, width, height, 4, pixels.data(), width * 4) != 0;
 }
 
 // The window's drawable size in pixels: the size of a kInfinityRenderingFlag_FullWindow context.
