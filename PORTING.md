@@ -419,6 +419,11 @@ licence), README. Add-Ons (`.sit`) can come later, if they use the same MetaFile
 - **Render checks:** fixed-camera screenshots of each `Locations/*` file through `glReadPixels`, compared by eye with the reference. Exact pixel matches aren't expected, since RAVE's software rasterizer differs from GL.
 - **Determinism:** physics and AI use `RClock` time steps. A recorded replay should finish with the same ranking every run; use this as a regression test once replays work (P6).
 - **End to end:** `WaterRace --test-script FILE` plays the game from a script, headless, on a virtual clock and a fixed random seed (#86). `port/playscript.py` runs scripts and describes them; ctest `test-driver`, `present` and `screens` use it. The driver (`port/TestDriver.cpp`) is only in builds with `WATERRACE_TESTING`: the `debug` and `sanitize` presets.
+- **Screens:** ctest `screens` (`port/test-screens.py`) plays the game from the start to the character screen, and a flight over the Practice Zone, and compares 640x480 pictures with the reference images in `port/references/` (#91). The references are 320x240, and the tolerance allows other Mesa versions.
+  - Run: `ctest --preset debug -R screens`. A line `FAIL: reference NAME.png` names each picture that does not match.
+  - See what the game draws now: `python3 port/test-screens.py --save DIR build/debug/WaterRace build/debug/test-flythrough` writes the pictures to `DIR`.
+  - Update, after a change that is meant to change a picture: the same command with `--save port/references`. It still reports the old references that did not match; run it again to see it pass. Before you commit, look at each changed image next to `User Manuals/*.pdf` and the trailers: a reference must show what the original game shows.
+  - A new reference is a line in the `*_REFERENCES` tables of `test-screens.py`. ctest `references` then checks that it fails for red and blue swapped, a picture moved by 5% and a missing texture, and passes on another rasterizer. It takes several minutes.
 - Build and test with the `sanitize` preset (ASan and UBSan): `cmake --preset sanitize && cmake --build --preset sanitize && ctest --preset sanitize`. `debug` and `release` work the same way. Mis-sized reads show up as out-of-bounds accesses.
 - `tools/test_hfs2adf.py` checks the disc extraction.
 
