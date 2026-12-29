@@ -121,7 +121,7 @@ function(waterrace_add_test)
   endif()
 endfunction()
 
-foreach(test IN ITEMS texture-loader textures ogl-support metafile text-engine terrain datacheck player fx bitmap)
+foreach(test IN ITEMS texture-loader textures ogl-support metafile text-engine terrain datacheck player fx bitmap text-lines)
   add_executable(test-${test} port/test-${test}.cpp)
   target_compile_definitions(test-${test} PRIVATE "WATERRACE_ROOT=\"${CMAKE_SOURCE_DIR}\""
                              "WATERRACE_TEXTURES_DIR=\"${CMAKE_SOURCE_DIR}/WaterRace Data/Textures\"")
@@ -142,6 +142,9 @@ waterrace_add_test(NAME metafile COMMAND test-metafile)
 
 # Text Engine.cp test (#64): text lines on 32-bit pixels in a 32-bit colour, checked per pixel
 waterrace_add_test(NAME text-engine COMMAND test-text-engine)
+
+# Whole letters in every font definition of the game (#94), compared with the bitmaps of Pomme's font
+waterrace_add_test(NAME text-lines COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-text.py lines $<TARGET_FILE:test-text-lines> PENDING)
 
 # Practice Zone load test (#45): Terrain, TerrainMesh, SeaMesh, View and the texture lists read from the big-endian layout
 waterrace_add_test(NAME terrain COMMAND test-terrain)
@@ -183,6 +186,10 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   waterrace_add_test(NAME references COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-references.py ${CMAKE_SOURCE_DIR}
            $<TARGET_FILE:test-fault> $<TARGET_FILE:test-fault-flythrough>)
   set_tests_properties(references PROPERTIES TIMEOUT 3000 RUN_SERIAL TRUE)
+
+  # Whole letters on the New Pilot and character screens, and biographies that stay in their panel (#94)
+  waterrace_add_test(NAME text-screens COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-text.py screens $<TARGET_FILE:WaterRace> PENDING)
+  set_tests_properties(text-screens PROPERTIES TIMEOUT 900 PROCESSORS 2)
 
   # Boot.cp split by purpose, without the debug hooks that the test driver replaces (#88)
   waterrace_add_test(NAME no-hooks COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-no-hooks.py ${CMAKE_SOURCE_DIR}
