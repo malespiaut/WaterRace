@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Acceptance test of the Practice race (#76). In a build with WATERRACE_TESTING.
 
-Usage: test-race.py [--save DIR] [--narrow] RACE_GAME [GAME]     (RACE_GAME: test-race.cpp, the game with the arrow keys)
+Usage: test-race.py [--save DIR] [--narrow] RACE_GAME [GAME]     (RACE_GAME: test-race.cpp, the game that prints where the ship is)
        test-race.py --physics PHYSICS_GAME                       (test-race-physics.cpp)
 
 --save writes the pictures that have a reference image to DIR, as test-screens.py does. --narrow plays only the script of those
