@@ -812,8 +812,7 @@ OSErr World_InstallShip(FSSpec* shipFile, PlayerConfigurationPtr pilotConfig, Ve
 	return theError;
 	
 	//Extract physic params
-	dataType = kSubTag_ShipPhysicParameters;
-	theError = MetaFile_Read_Data(reference, &dataType, 1, (Ptr*) &ship->params, &dataID);
+	theError = MetaFile_Read_ShipPhysicParameters(reference, &ship->params);
 	if(theError)
 	return theError;
 					
