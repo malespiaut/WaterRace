@@ -203,6 +203,25 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   set_tests_properties(browser PROPERTIES TIMEOUT 900 PROCESSORS 6)
   set_tests_properties(references-browser PROPERTIES TIMEOUT 3000 RUN_SERIAL TRUE)
 
+  # The Practice race (#76): pictures of it, 60 s of it, and ships where a player can hardly steer them. test-race has the arrow keys.
+  set(RACE_WRAPS -Wl,--wrap=_Z26InputSprocket_GetShipInputPfS_Ph -Wl,--wrap=_Z10Draw_FrameP5State)
+  add_executable(test-race "${BOOT_SOURCE}" port/test-race.cpp)
+  add_executable(test-fault-race "${BOOT_SOURCE}" port/test-race.cpp port/test-gl-fault.cpp)
+  add_executable(test-race-physics "${BOOT_SOURCE}" port/test-race-physics.cpp)
+  foreach(program IN ITEMS test-race test-fault-race test-race-physics)
+    target_link_libraries(${program} PRIVATE WaterRaceGame)
+  endforeach()
+  target_link_options(test-race PRIVATE ${RACE_WRAPS})
+  target_link_options(test-fault-race PRIVATE ${RACE_WRAPS})
+  waterrace_add_test(NAME race COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race.py $<TARGET_FILE:test-race>
+           $<TARGET_FILE:WaterRace> PENDING)
+  waterrace_add_test(NAME race-physics COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race.py --physics
+           $<TARGET_FILE:test-race-physics> PENDING)
+  waterrace_add_test(NAME references-race COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-references.py --race
+           ${CMAKE_SOURCE_DIR} $<TARGET_FILE:test-fault-race> PENDING)
+  set_tests_properties(race PROPERTIES TIMEOUT 1200 PROCESSORS 6)
+  set_tests_properties(references-race PROPERTIES TIMEOUT 3000 RUN_SERIAL TRUE)
+
   # Physics parameters of the ships (#109): the game's after World_InstallShip against tools/metadump.py, and damaged ones
   add_executable(test-ship-physics "${BOOT_SOURCE}" port/test-ship-physics.cpp)
   target_link_libraries(test-ship-physics PRIVATE WaterRaceGame)

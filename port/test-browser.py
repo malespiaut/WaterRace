@@ -451,4 +451,5 @@ def main():
 	print("OK")
 
 
-main()
+if __name__ == "__main__":  # test-race.py uses the functions above
+	main()
