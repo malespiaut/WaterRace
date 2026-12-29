@@ -617,11 +617,15 @@ void Physic_UpdateShip(ExtendedShipPtr ship, unsigned long time)
 							motorForce,
 							rotateY;
 	Matrix					backUpMatrix;
-	CollisionTilePtr		tile;
+	CollisionTilePtr		tile = nil;
+	long					tileX,
+							tileZ;
 	
-	//Find the tile we're in
-	tile = &collisionMap[(long) ((-terrain_MinZ + ship->megaObject.object.pos.w.z) / kCollisionMapResolution) * collisionMapWidth
-		 + (long) ((-terrain_MinX + ship->megaObject.object.pos.w.x) / kCollisionMapResolution)];
+	//Find the tile we're in - none if out of terrain
+	tileX = (-terrain_MinX + ship->megaObject.object.pos.w.x) / kCollisionMapResolution;
+	tileZ = (-terrain_MinZ + ship->megaObject.object.pos.w.z) / kCollisionMapResolution;
+	if((tileX >= 0) && (tileX < collisionMapWidth) && (tileZ >= 0) && (tileZ < collisionMapHeight))
+	tile = &collisionMap[tileZ * collisionMapWidth + tileX];
 	
 	//Update physics
 	seaTime = (float) time / theTerrain.timeScale;
@@ -957,6 +961,7 @@ void Physic_UpdateShip(ExtendedShipPtr ship, unsigned long time)
 	
 	/********************* CHECK REFERENCE COLLISION ***********************/
 
+	if(tile != nil)
 	for(i = 0; i < tile->referenceCount; ++i) {
 		Vector		normal;
 		

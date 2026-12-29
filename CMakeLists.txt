@@ -216,7 +216,7 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   waterrace_add_test(NAME race COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race.py $<TARGET_FILE:test-race>
            $<TARGET_FILE:WaterRace> PENDING)
   waterrace_add_test(NAME race-physics COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race.py --physics
-           $<TARGET_FILE:test-race-physics> PENDING)
+           $<TARGET_FILE:test-race-physics>)
   waterrace_add_test(NAME references-race COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-references.py --race
            ${CMAKE_SOURCE_DIR} $<TARGET_FILE:test-fault-race> PENDING)
   set_tests_properties(race PROPERTIES TIMEOUT 1200 PROCESSORS 6)
