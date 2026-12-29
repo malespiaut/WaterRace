@@ -1,10 +1,11 @@
 #!/bin/bash
 # Checks that history is bisectable: configures, builds and tests every commit in BASE..HEAD, oldest first.
 # Usage: tools/check-commits.sh BASE [HEAD]     Extra CMake arguments go in CMAKE_ARGS.
-# The tests in LAST_ONLY build the game again themselves: they run on HEAD only, every other test on every commit.
+# The tests in LAST_ONLY build the game again themselves, or check the picture comparison with wrong pictures: they run on HEAD
+# only, every other test on every commit.
 # Works in a temporary worktree, with no display and no sound card. Exits 1 if any commit fails.
 set -u
-LAST_ONLY='^(presets|fresh-clone)$'
+LAST_ONLY='^(presets|fresh-clone|references|references-browser)$'
 [ $# -ge 1 ] || { echo "usage: tools/check-commits.sh BASE [HEAD]" >&2; exit 2; }
 base=$1
 head=${2:-HEAD}
