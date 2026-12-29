@@ -103,7 +103,7 @@ void TextEngine_Settings_Text(short fontNum, short fontSize, Style fontStyle)
 	info.descent = Pomme::SysFont::descend * zoomedSize / kSysFontSize;
 	info.leading = 0;
 	info.widMax = Pomme::SysFont::widthBits * zoomedSize / kSysFontSize;
-	maxHeight = (info.ascent + info.descent) / kZoomFactor;
+	maxHeight = (kZoomFactor * kSpace + info.ascent + info.descent + kZoomFactor - 1) / kZoomFactor;	// Port: all the rows Font_DrawText fills, its top margin too
 	fontAscent = info.ascent;
 	vSpace = (info.ascent + info.descent + info.leading) / kZoomFactor;
 	

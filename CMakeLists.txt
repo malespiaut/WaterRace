@@ -144,7 +144,7 @@ waterrace_add_test(NAME metafile COMMAND test-metafile)
 waterrace_add_test(NAME text-engine COMMAND test-text-engine)
 
 # Whole letters in every font definition of the game (#94), compared with the bitmaps of Pomme's font
-waterrace_add_test(NAME text-lines COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-text.py lines $<TARGET_FILE:test-text-lines> PENDING)
+waterrace_add_test(NAME text-lines COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-text.py lines $<TARGET_FILE:test-text-lines>)
 
 # Practice Zone load test (#45): Terrain, TerrainMesh, SeaMesh, View and the texture lists read from the big-endian layout
 waterrace_add_test(NAME terrain COMMAND test-terrain)
