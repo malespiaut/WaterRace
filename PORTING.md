@@ -424,6 +424,7 @@ licence), README. Add-Ons (`.sit`) can come later, if they use the same MetaFile
   - Run: `ctest --preset debug -R screens`. A line `FAIL: reference NAME.png` names each picture that does not match.
   - See what the game draws now: `python3 port/test-screens.py --save DIR build/debug/WaterRace build/debug/test-flythrough` writes the pictures to `DIR`.
   - Update, after a change that is meant to change a picture: the same command with `--save port/references`. It still reports the old references that did not match; run it again to see it pass. Before you commit, look at each changed image next to `User Manuals/*.pdf` and the trailers: a reference must show what the original game shows.
+  - The Browser (#75) has its own tests, ctest `browser` and `references-browser`. Its references are `browser-*.png`; update them with `python3 port/test-browser.py --narrow --save port/references build/debug/WaterRace`.
   - A new reference is a line in the `*_REFERENCES` tables of `test-screens.py`. ctest `references` then checks that it fails for red and blue swapped, a picture moved by 5% and a missing texture, and passes on another rasterizer. It takes several minutes.
 - Build and test with the `sanitize` preset (ASan and UBSan): `cmake --preset sanitize && cmake --build --preset sanitize && ctest --preset sanitize`. `debug` and `release` work the same way. Mis-sized reads show up as out-of-bounds accesses.
 - `tools/test_hfs2adf.py` checks the disc extraction.

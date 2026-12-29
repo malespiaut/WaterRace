@@ -190,7 +190,8 @@ def check_screens(game):
 		check_biography(shot, artwork, biography, who)
 
 
-{"lines": check_lines, "screens": check_screens}[sys.argv[1]](Path(sys.argv[2]).resolve())
-if failures:
-	sys.exit(f"{failures} failure(s)")
-print("OK")
+if __name__ == "__main__":  # test-browser.py uses the functions above
+	{"lines": check_lines, "screens": check_screens}[sys.argv[1]](Path(sys.argv[2]).resolve())
+	if failures:
+		sys.exit(f"{failures} failure(s)")
+	print("OK")

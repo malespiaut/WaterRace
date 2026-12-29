@@ -340,31 +340,37 @@ def check_menus(result):
 		f"{cast[1][0]} looks like {cast[0][0]}")
 
 
-parser = argparse.ArgumentParser()
-parser.add_argument("--save", type=Path, metavar="DIR")
-parser.add_argument("--narrow", action="store_true")
-parser.add_argument("game", type=Path)
-parser.add_argument("flythrough", type=Path)
-args = parser.parse_args()
-game, flythrough = args.game.resolve(), args.flythrough.resolve()
-if args.save:
-	args.save.mkdir(parents=True, exist_ok=True)
-with tempfile.TemporaryDirectory(prefix="waterrace-") as tmp, ThreadPoolExecutor(6) as pool:
-	def run(program, name, script):
-		return pool.submit(play, copy_game(program, Path(tmp) / name / "game"), script, Path(tmp) / name / "run", 850)
+def main():
+	global args, game, flythrough
+	parser = argparse.ArgumentParser()
+	parser.add_argument("--save", type=Path, metavar="DIR")
+	parser.add_argument("--narrow", action="store_true")
+	parser.add_argument("game", type=Path)
+	parser.add_argument("flythrough", type=Path)
+	args = parser.parse_args()
+	game, flythrough = args.game.resolve(), args.flythrough.resolve()
+	if args.save:
+		args.save.mkdir(parents=True, exist_ok=True)
+	with tempfile.TemporaryDirectory(prefix="waterrace-") as tmp, ThreadPoolExecutor(6) as pool:
+		def run(program, name, script):
+			return pool.submit(play, copy_game(program, Path(tmp) / name / "game"), script, Path(tmp) / name / "run", 850)
 
-	sizes = SIZES[:1] if args.narrow else SIZES
-	flights = [run(flythrough, f"flight-{size[0]}", flight_script(size)) for size in sizes]
-	starts = [run(game, f"start-{size[0]}", start_script(size)) for size in sizes]
-	menus = run(game, "menus", MENUS_SCRIPT)
-	check_references(starts[0].result(), START_REFERENCES)
-	check_references(menus.result(), MENUS_REFERENCES)
-	check_references(flights[0].result(), FLIGHT_REFERENCES)
-	for size, result in zip(sizes, starts):
-		check_start(result.result(), size)
-	check_menus(menus.result())
-	check_flight([result.result() for result in flights])
+		sizes = SIZES[:1] if args.narrow else SIZES
+		flights = [run(flythrough, f"flight-{size[0]}", flight_script(size)) for size in sizes]
+		starts = [run(game, f"start-{size[0]}", start_script(size)) for size in sizes]
+		menus = run(game, "menus", MENUS_SCRIPT)
+		check_references(starts[0].result(), START_REFERENCES)
+		check_references(menus.result(), MENUS_REFERENCES)
+		check_references(flights[0].result(), FLIGHT_REFERENCES)
+		for size, result in zip(sizes, starts):
+			check_start(result.result(), size)
+		check_menus(menus.result())
+		check_flight([result.result() for result in flights])
 
-if failures:
-	sys.exit(f"{failures} failure(s)")
-print("OK")
+	if failures:
+		sys.exit(f"{failures} failure(s)")
+	print("OK")
+
+
+if __name__ == "__main__":  # test-browser.py uses the functions above
+	main()

@@ -192,6 +192,17 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
            $<TARGET_FILE:test-fault> $<TARGET_FILE:test-fault-flythrough>)
   set_tests_properties(references PROPERTIES TIMEOUT 3000 RUN_SERIAL TRUE)
 
+  # The Browser, from the character screen to the Practice button (#75). test-browser-practice prints the game that would start.
+  add_executable(test-browser-practice "${BOOT_SOURCE}" port/test-browser.cpp)
+  target_link_libraries(test-browser-practice PRIVATE WaterRaceGame)
+  target_link_options(test-browser-practice PRIVATE -Wl,--wrap=_Z8Game_Newv)
+  waterrace_add_test(NAME browser COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-browser.py $<TARGET_FILE:WaterRace>
+           $<TARGET_FILE:test-browser-practice> PENDING)
+  waterrace_add_test(NAME references-browser COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-references.py --browser
+           ${CMAKE_SOURCE_DIR} $<TARGET_FILE:test-fault> PENDING)
+  set_tests_properties(browser PROPERTIES TIMEOUT 900 PROCESSORS 6)
+  set_tests_properties(references-browser PROPERTIES TIMEOUT 3000 RUN_SERIAL TRUE)
+
   # Physics parameters of the ships (#109): the game's after World_InstallShip against tools/metadump.py, and damaged ones
   add_executable(test-ship-physics "${BOOT_SOURCE}" port/test-ship-physics.cpp)
   target_link_libraries(test-ship-physics PRIVATE WaterRaceGame)
