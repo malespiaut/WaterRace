@@ -98,63 +98,13 @@ Handle						gameFXSounds[kNbGameFX];
 Boolean						run,
 							forceQuit;
 
-static VDSwitchInfoRec		beforeRaveSwitchInfo;
-
 //ROUTINES:
 
-static OSErr Game_SetUpScreen()
+//Linux port: the race fills the window. No resolution to switch, no window to move (PORTING.md 6.2, 6.3)
+static void Game_SetUpScreen()
 {
-	OSErr					theError;
-	VDSwitchInfoRec*		switchInfoPtr;
-	VDSwitchInfoRec			switchInfo;
-	short					realWidth = thePrefs.renderWidth,
-							realHeight = thePrefs.renderHeight,
-							realDepth;
-	
-	if(thePrefs.engineFlags & kPref_EngineFlag32BitRendering)
-	realDepth = 32;
-	else
-	realDepth = 16;
-	
-#if !__VR_MODE__
-	//Do we already have a screen resolution and is it still available?
-	if(!redefineScreens && (thePrefs.renderWidth == thePrefs.gameWidth) && (thePrefs.renderHeight == thePrefs.gameHeight)  && (realDepth == thePrefs.gameDepth) 
-		&& (thePrefs.gameScreen.csMode != 0) && (SL_ModeAvailable(mainGDHandle, &thePrefs.gameScreen)))
-	BlockMove(&thePrefs.gameScreen, &switchInfo, sizeof(VDSwitchInfoRec));
-	else {
-		//User want to choose refresh rate
-		if(redefineScreens) {
-			//Ask the user a refresh rate
-			theError = SL_GetDeviceResolution(screenInfo, &realWidth, &realHeight, realDepth, &switchInfoPtr, kString_Interface_ManualResolution);
-			if(theError) {
-				Wrapper_Error_Display(130, theError, nil, false);
-				return theError;
-			}
-			BlockMove(switchInfoPtr, &switchInfo, sizeof(VDSwitchInfoRec));
-			redefineScreens = false;
-		}
-		else { //automatic choice
-			theError = SL_LookForResolution(mainGDHandle, &realWidth, &realHeight, realDepth, &switchInfo);
-			if(theError) {
-				Wrapper_Error_Display(130, theError, nil, false);
-				return theError;
-			}
-		}
-		
-		//Save the switch info
-		BlockMove(&switchInfo, &thePrefs.gameScreen, sizeof(VDSwitchInfoRec));
-		thePrefs.gameWidth = thePrefs.renderWidth;
-		thePrefs.gameHeight = thePrefs.renderHeight;
-		thePrefs.gameDepth = realDepth;
-	}
-#endif
-	
-	//Save screen state
-	theError = SL_GetCurrent(mainGDHandle, &beforeRaveSwitchInfo);
-	if(theError) {
-		Wrapper_Error_Display(131, theError, nil, false);
-		return theError;
-	}
+	int						width,
+							height;
 	
 	//Fade in...
 #if __SCREEN_FADES__
@@ -168,45 +118,18 @@ static OSErr Game_SetUpScreen()
 #endif
 #endif
 	
-#if !__VR_MODE__
-	//Set our screen
-	theError = SL_Switch(mainGDHandle, &switchInfo);
-	if(theError) {
-		Wrapper_Error_Display(132, theError, nil, false);
-		return theError;
-	}
-#endif
-	
-	//Move interface window
-	mainWinOffset.h = (GetMainGDRect().right - GetMainGDRect().left - kInterface_Width) / 2;
-	mainWinOffset.v = (GetMainGDRect().bottom - GetMainGDRect().top - kInterface_Height) / 2;
-	MoveWindow(mainWin, mainWinOffset.h + GetMainGDRect().left, mainWinOffset.v + GetMainGDRect().top, false);
+	//Clear window
 	SetPort(mainWin);
-	PaintRect(&(backgroundWin->portRect));
+	PaintRect(&(mainWin->portRect));
 	
-	//Resize & Clear windows
-	SetPort(backgroundWin);
-	PaintRect(&(backgroundWin->portRect));
-	
-	//Calculate offset
-#if 0
-	screenOffset.h = (realWidth - thePrefs.renderWidth) / 2;
-	screenOffset.v = (realHeight - thePrefs.renderHeight) / 2;
-	screenResolution.h = realWidth;
-	screenResolution.v = realHeight;
-#else
-	screenOffset.h = (GetMainGDRect().right - GetMainGDRect().left - thePrefs.renderWidth) / 2 + GetMainGDRect().left;
-	screenOffset.v = (GetMainGDRect().bottom - GetMainGDRect().top - thePrefs.renderHeight) / 2 + GetMainGDRect().top;
-	screenResolution.h = GetMainGDRect().right - GetMainGDRect().left;
-	screenResolution.v = GetMainGDRect().bottom - GetMainGDRect().top;
-#endif
-
-	return noErr;
+	//The size of the window replaces the one of the preferences, which also places the HUD
+	Boot_GetWindowSize(&width, &height);
+	thePrefs.renderWidth = screenResolution.h = width;
+	thePrefs.renderHeight = screenResolution.v = height;
 }
 
-static OSErr Game_RestoreScreen()
+static void Game_RestoreScreen()
 {
-	OSErr				theError;
 #if __FADE_TO_WHITE_AFTER_RACE__
 	RGBColor			white = {0xFFFF, 0xFFFF, 0xFFFF};
 #endif
@@ -234,27 +157,9 @@ static OSErr Game_RestoreScreen()
 #endif
 #endif
 	
-#if !__VR_MODE__
-	//Restore screen state
-	theError = SL_Switch(mainGDHandle, &beforeRaveSwitchInfo);
-	if(theError) {
-		Wrapper_Error_Display(132, theError, nil, false);
-		return theError;
-	}
-#endif
-	
-	//Refresh windows
-	SetPort(backgroundWin);
-	PaintRect(&(backgroundWin->portRect));
-	
-	//Move interface window
-	mainWinOffset.h = (GetMainGDRect().right - GetMainGDRect().left - kInterface_Width) / 2;
-	mainWinOffset.v = (GetMainGDRect().bottom - GetMainGDRect().top - kInterface_Height) / 2;
-	MoveWindow(mainWin, mainWinOffset.h + GetMainGDRect().left, mainWinOffset.v + GetMainGDRect().top, false);
+	//Clear window
 	SetPort(mainWin);
-	PaintRect(&(backgroundWin->portRect));
-	
-	return noErr;
+	PaintRect(&(mainWin->portRect));
 }
 
 static OSErr Game_LoadShapes()
@@ -425,14 +330,9 @@ static OSErr Game_Start()
 	}
 	
 	//Calculate rendering zone
-	size.h = thePrefs.renderWidth;
-	size.v = thePrefs.renderHeight;
-	if(thePrefs.renderWidth > screenResolution.h)
-	size.h = screenResolution.h;
-	if(thePrefs.renderHeight > screenResolution.v)
-	size.v = screenResolution.v;
-	offset.h = (screenResolution.h - size.h) / 2;
-	offset.v = (screenResolution.v - size.v) / 2;
+	size = screenResolution;
+	offset.h = 0;
+	offset.v = 0;
 
 	//Init engine
 #if __MACOS_X_CLASSIC__
@@ -440,7 +340,7 @@ static OSErr Game_Start()
 	GetPort(&savePort);
 	SetPort(mainWin);
 #endif
-	theError = Infinity_GameInit(Get_GameEngine(), &worldState, size, offset);
+	theError = Infinity_GameInit(Get_GameEngine(), &worldState, size, offset, true);
 	if(theError) {
 		Wrapper_Error_Display(146, theError, nil, __FORCE_QUIT_ON_ERROR__);
 		return theError;
@@ -1562,9 +1462,7 @@ OSErr Game_New()
 {
 	OSErr		theError;
 	
-	theError = Game_SetUpScreen();
-	if(theError)
-	return theError;
+	Game_SetUpScreen();
 	
 #if __CD_PROTECTION__
 	if(!networkOnly) {
@@ -1575,15 +1473,13 @@ OSErr Game_New()
 	
 	theError = Game_Start();
 	if(theError) {
-		Game_RestoreScreen(); //SL_Switch(mainGDHandle, &beforeRaveSwitchInfo);
+		Game_RestoreScreen();
 		return theError;
 	}
 	
 	Game_Run();
 	
-	theError = Game_RestoreScreen();
-	if(theError)
-	return theError;
+	Game_RestoreScreen();
 	
 	theError = Game_Quit();
 	if(theError) {
