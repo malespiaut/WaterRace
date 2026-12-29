@@ -3,6 +3,7 @@
 
 Usage: test-references.py SOURCE_DIR FAULT_GAME FAULT_FLYTHROUGH     (the games: test-gl-fault.cpp)
        test-references.py --browser SOURCE_DIR FAULT_GAME            (the references of test-browser.py, #75)
+       test-references.py --race SOURCE_DIR FAULT_GAME               (the references of test-race.py, #76)
 
 test-screens.py compares what the game draws with port/references/*.png. This test runs it with games that draw a wrong picture
 on purpose, and reads what it says. What it relies on:
@@ -34,12 +35,13 @@ SCREENS = {"logo": 1, "intro": 2, "menu": 1, "new-pilot": 1, "character": 2, "fl
 TEXTURES = [f"texture {n}" for n in range(4)]
 VISIBLE = 0.02  # a fault that changes this part of the picture must be found
 
-browser = sys.argv[1] == "--browser"
-source, *games = (Path(arg).resolve() for arg in sys.argv[1 + browser:])
-script = "test-browser.py" if browser else "test-screens.py"
-if browser:
-	SCREENS = {"browser": 4}
-	TEXTURES = TEXTURES[:3]  # no picture of the Browser has a visible fourth one
+part = sys.argv[1][2:] if sys.argv[1].startswith("--") else ""  # "browser", "race", or "" for the rest
+source, *games = (Path(arg).resolve() for arg in sys.argv[1 + bool(part):])
+script = f"test-{part or 'screens'}.py"
+if part:
+	SCREENS = {part: {"browser": 4, "race": 2}[part]}
+	# No picture of the Browser has a visible fourth one. In the race, the first is the ground under the sea, which hides it
+	TEXTURES = TEXTURES[:3] if part == "browser" else ["texture 1", "texture 2", "texture 4"]
 references = source / "port/references"
 failures = 0
 
@@ -77,7 +79,7 @@ def changed(a, b):
 
 
 def check_files():
-	names = {path.name for path in references.glob("*.png") if path.name.startswith("browser-") == browser}
+	names = {path.name for path in references.glob("*.png") if (path.name.split("-")[0] if path.name.startswith(("browser-", "race-")) else "") == part}
 	for screen, least in SCREENS.items():
 		found = [name for name in names if name.startswith(screen)]
 		check(len(found) >= least, f"port/references: {len(found)} reference(s) of the screen {screen}, expected at least {least}")
@@ -113,10 +115,10 @@ def check_fault(fault, result, names):
 		picture = scratch / fault / name
 		if not check(picture.exists(), f"{fault}: --save did not write {name}", output):
 			continue
-		part, any_change = changed(scratch / "good" / name, picture)
-		if part >= VISIBLE:
+		share, any_change = changed(scratch / "good" / name, picture)
+		if share >= VISIBLE:
 			visible.add(name)
-			check(name in wrong, f"{fault}: {name} still matches, with {part:.0%} of the picture changed")
+			check(name in wrong, f"{fault}: {name} still matches, with {share:.0%} of the picture changed")
 		check(any_change or name not in wrong, f"{fault}: {name} does not match, but its picture is the right one")
 	return visible
 
