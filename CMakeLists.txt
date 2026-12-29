@@ -196,7 +196,7 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   add_executable(test-ship-physics "${BOOT_SOURCE}" port/test-ship-physics.cpp)
   target_link_libraries(test-ship-physics PRIVATE WaterRaceGame)
   waterrace_add_test(NAME ship-physics COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-ship-physics.py
-           $<TARGET_FILE:test-ship-physics> ${CMAKE_SOURCE_DIR} PENDING)
+           $<TARGET_FILE:test-ship-physics> ${CMAKE_SOURCE_DIR})
   set_tests_properties(ship-physics PROPERTIES TIMEOUT 900)
 
   # Whole letters on the New Pilot and character screens, and biographies that stay in their panel (#94)

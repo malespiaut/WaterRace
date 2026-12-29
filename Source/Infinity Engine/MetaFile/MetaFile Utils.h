@@ -23,6 +23,7 @@
 #define __INFINITY_METAFILE_UTILS__
 
 #include				"Infinity Terrain.h"
+#include				"MetaFile Data Tags.h"
 
 //ROUTINES:
 
@@ -68,6 +69,7 @@ OSErr MetaFile_LowLevelRead_DataHandle(MetaFile_ReferencePtr reference, long tag
 
 void MetaFile_UnpackShapeBE(ShapePtr s, const unsigned char* data); //Linux port: also for the Shap resources (Shape Utils.cp)
 OSErr MetaFile_Read_Data(MetaFile_ReferencePtr reference, OSType* dataType, long index, Ptr* dataPtr, OSType* dataID);
+OSErr MetaFile_Read_ShipPhysicParameters(MetaFile_ReferencePtr reference, Data_ShipPhysicParameterPtr* params); //Linux port
 OSErr MetaFile_Read_TextureList(MetaFile_ReferencePtr reference, CompressedTexturePtr textureList[], long* textureCount, OSType tag);
 OSErr MetaFile_Read_TextureSet_ByIndex(MetaFile_ReferencePtr reference, TextureSetPtr* set, OSType modelID, long index);
 OSErr MetaFile_Read_TextureSet_ByID(MetaFile_ReferencePtr reference, TextureSetPtr* set, OSType modelID, OSType setID);

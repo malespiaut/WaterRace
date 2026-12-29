@@ -19,9 +19,12 @@
  *****************************************************************************/
 
 
+#include			<cmath>
+
 #include			"Infinity Structures.h"
 #include			"Infinity Terrain.h"
 #include			"MetaFile Structures.h"
+#include			"MetaFile Data Tags.h"
 #include			"Infinity Error Codes.h"
 #include			"Infinity Audio Engine.h"
 #include			"Textures.h"
@@ -71,6 +74,7 @@
 #define				kSkeleton_HeaderDiskSize	25632	//16 + kSkeleton_MaxNodes nodes + shapePtr + unused[3]
 #define				kNode_DiskSize				640
 #define				kShapePoint_DiskSize		24
+#define				kShipPhysicParameter_DiskSize	704
 
 //ROUTINES:
 
@@ -366,6 +370,73 @@ OSErr MetaFile_Read_Data(MetaFile_ReferencePtr reference, OSType* dataType, long
 	//Copy type & ID
 	*dataType = tagEntry->subTag;
 	*dataID = tagEntry->ID;
+	
+	return noErr;
+}
+
+//Linux port: UnpackFloatsBE for floats that must be finite
+static Boolean UnpackFiniteFloatsBE(float* dest, const unsigned char* data, long count)
+{
+	UnpackFloatsBE(dest, data, count);
+	for(long i = 0; i < count; ++i)
+	if(!std::isfinite(dest[i]))
+	return false;
+	
+	return true;
+}
+
+//Linux port: unpacks the big-endian 'shpp' of a ship, and rejects values that would break the physics
+OSErr MetaFile_Read_ShipPhysicParameters(MetaFile_ReferencePtr reference, Data_ShipPhysicParameterPtr* params)
+{
+	OSType						dataType = kSubTag_ShipPhysicParameters,
+								dataID;
+	Ptr							dataPtr;
+	const unsigned char*		data;
+	Data_ShipPhysicParameterPtr	p;
+	Boolean						valid;
+	OSErr						theError;
+	
+	theError = MetaFile_Read_Data(reference, &dataType, 1, &dataPtr, &dataID);
+	if(theError)
+	return theError;
+	if(GetPtrSize(dataPtr) != kShipPhysicParameter_DiskSize) {
+		DisposePtr(dataPtr);
+		return kError_FatalError;
+	}
+	p = (Data_ShipPhysicParameterPtr) NewPtrClear(sizeof(Data_ShipPhysicParameter));
+	if(p == nil) {
+		DisposePtr(dataPtr);
+		return MemError();
+	}
+	
+	data = (const unsigned char*) dataPtr;
+	p->version = UnpackU16BE(data + 0);
+	p->propulsionType = UnpackI32BE(data + 4);
+	p->propulsionSteering = UnpackI32BE(data + 8);
+	p->turboSteering = UnpackI32BE(data + 12);
+	p->rudderType = UnpackI32BE(data + 16);
+	valid = (p->propulsionType >= kWaterPropellor) && (p->propulsionType <= kWaterJet)
+		&& (p->propulsionSteering >= kFixedPropulsion) && (p->propulsionSteering <= kDirectionalPropulsion)
+		&& (p->turboSteering >= kFixedTurbo) && (p->turboSteering <= kDirectionalTurbo)
+		&& (p->rudderType >= kNoRudder) && (p->rudderType <= kRudder);
+	valid = UnpackFiniteFloatsBE(&p->area_frontal, data + 20, 31) && valid; //area_frontal to turbo_Angle
+	p->flags = UnpackU32BE(data + 144);
+	valid = UnpackFiniteFloatsBE(&p->propulsion_fakePosition.x, data + 148, 3) && valid;
+	UnpackFloatsBE(&p->turbo_fakePosition.x, data + 160, 3); //not checked: the game never reads it
+	valid = UnpackFiniteFloatsBE(&p->rudder_position.x, data + 172, 10) && valid; //rudder_position to stabilityCorrection
+	p->turbo_duration = UnpackI32BE(data + 212);
+	valid = UnpackFiniteFloatsBE(&p->power_MaxSoundPitchRatio, data + 216, 7) && valid; //power_MaxSoundPitchRatio to wakePositionOffset
+	p->wakeLifeTime = UnpackU32BE(data + 244);
+	p->bot_flags = UnpackU32BE(data + 248);
+	valid = UnpackFiniteFloatsBE(&p->bot_Turn_Target, data + 252, 19) && valid; //bot_Turn_Target to power_SoundVolume
+	BlockMove(data + 328, p->unused, sizeof(p->unused));
+	DisposePtr(dataPtr);
+	
+	if(!valid) {
+		DisposePtr((Ptr) p);
+		return kError_FatalError;
+	}
+	*params = p;
 	
 	return noErr;
 }
