@@ -51,8 +51,8 @@ def check(ok, message, output=""):
 
 def run(name, save=True, **variables):
 	"""Runs test-screens.py. Returns the exit code, the references that did not match and the output."""
-	command = [sys.executable, str(source / "port/test-screens.py"), *(["--save", str(scratch / name)] if save else []), str(game),
-		str(flythrough)]
+	command = [sys.executable, str(source / "port/test-screens.py"), "--narrow",
+		*(["--save", str(scratch / name)] if save else []), str(game), str(flythrough)]
 	(scratch / name).mkdir()
 	env = {key: value for key, value in os.environ.items() if key not in ("TEST_GL_FAULT", "GALLIUM_DRIVER")}
 	try:
@@ -123,7 +123,7 @@ with tempfile.TemporaryDirectory(prefix="waterrace-") as tmp, ThreadPoolExecutor
 	scratch = Path(tmp)
 	softpipe = pool.submit(run, "softpipe", GALLIUM_DRIVER="softpipe")
 	good = pool.submit(run, "good")
-	# swap and move without --save, as CTest runs test-screens.py
+	# swap and move without --save, which CTest does not use for test-screens.py either
 	faults = {fault: pool.submit(run, fault, fault not in ("swap", "move"), TEST_GL_FAULT=fault)
 		for fault in ("swap", "move", "move-3d", *TEXTURES)}
 	if check_good("good", good.result(), names):
