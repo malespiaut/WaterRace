@@ -19,6 +19,10 @@
 #include <SDL3/SDL_opengl.h>
 
 #include "CompilerSupport/filesystem.h"
+#include "WaterRace.h"
+#include "Drivers.h"
+#include "Game.h"
+#include "Preferences.h"
 
 #define STB_IMAGE_WRITE_STATIC	// a test may have its own copy
 #define STB_IMAGE_WRITE_IMPLEMENTATION
@@ -40,7 +44,8 @@ struct Step	// an event to push (type 0: none), then a wait
 	long ticks;
 };
 
-static bool gPlaying = false;
+static bool gPlaying = false, gAzerty = false;
+static bool gKeyHeld[SDL_SCANCODE_COUNT];	// by the command "down"
 static std::ifstream gScript;
 static fs::path gFolder;	// where the game was started: Boot_Startup changes the working directory
 static Uint64 gNow = 0, gResumeTime = 0, gFrameNS = SDL_NS_PER_SECOND / 60;
@@ -121,23 +126,58 @@ static void AddButton(float x, float y, bool down, long ticks = kPressTicks)
 	gSteps.push_back(step);
 }
 
-static void AddKey(SDL_Scancode scancode, SDL_Keymod mod, long ticks, long upTicks = kPressTicks)
+static void AddKeyEvent(SDL_Scancode scancode, SDL_Keymod mod, bool down, bool repeat, long ticks)
 {
+	static const SDL_Keycode azertyDigits[] = {'&', 0xE9, '"', '\'', '(', '-', 0xE8, '_', 0xE7, 0xE0};	// keys 1 to 9, then 0
 	Step step = {};
 
-	step.event.key.type = SDL_EVENT_KEY_DOWN;
+	step.event.key.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
 	step.event.key.windowID = SDL_GetWindowID(gSDLWindow);
 	step.event.key.scancode = scancode;
+	if(gAzerty && scancode >= SDL_SCANCODE_1 && scancode <= SDL_SCANCODE_0)
+	step.event.key.key = azertyDigits[scancode - SDL_SCANCODE_1];
+	else
 	step.event.key.key = SDL_GetKeyFromScancode(scancode, mod, true);
 	step.event.key.mod = mod;
-	step.event.key.down = true;
+	step.event.key.down = down;
+	step.event.key.repeat = repeat;
 	step.ticks = ticks;
 	gSteps.push_back(step);
+}
 
-	step.event.key.type = SDL_EVENT_KEY_UP;
-	step.event.key.down = false;
-	step.ticks = upTicks;
-	gSteps.push_back(step);
+static void AddKey(SDL_Scancode scancode, SDL_Keymod mod, long ticks, long upTicks = kPressTicks)
+{
+	AddKeyEvent(scancode, mod, true, false, ticks);
+	AddKeyEvent(scancode, mod, false, false, upTicks);
+}
+
+static SDL_Scancode ScancodeFromName(const std::string& name)
+{
+	SDL_Scancode scancode = SDL_GetScancodeFromName(name.c_str());
+
+	if(scancode == SDL_SCANCODE_UNKNOWN)
+	Fail("no key \"" + name + "\"");
+	return scancode;
+}
+
+// The object "race" of a state file: what the player of the race sees and hears.
+static void WriteRace(std::ostream& out)
+{
+	static const char* const cameras[] = {"follow", "head", "onboard", "chase", "tv", "fly-through", "track", "fake"};
+	const PlayerConfiguration& player = *shipList[0].player;
+	const Vector& camera = worldCamera.camera.w;
+
+	out << ", \"race\": {\"camera\": \"" << cameras[cameraMode] << "\", \"onboard\": " << onboardCameraNum
+		<< ", \"eye\": [" << camera.x << ", " << camera.y << ", " << camera.z << "], \"target\": " << cameraTargetShip - shipList
+		<< ", \"text\": \"" << (worldState->frameTime < player.infoMaxTime ? std::string((const char*) &player.infoText[1], player.infoText[0]) : "")
+		<< "\", \"turbo\": " << (shipList[0].turboState ? "true" : "false") << ", \"turbos\": " << player.turboCount
+		<< ", \"music\": " << thePrefs.musicVolume << ", \"effects\": " << thePrefs.soundFXVolume << ", \"ships\": [";
+	for(long i = 0; i < shipCount; ++i) {
+		const Matrix& place = shipList[i].megaObject.object.pos;
+		out << (i > 0 ? ", " : "") << "{\"position\": [" << place.w.x << ", " << place.w.y << ", " << place.w.z << "], \"ahead\": ["
+			<< place.z.x << ", " << place.z.y << ", " << place.z.z << "], \"speed\": " << shipList[i].player->speed << "}";
+	}
+	out << "]}";
 }
 
 // Reads exactly these numbers, each from 0 to INT_MAX.
@@ -201,10 +241,22 @@ static void RunCommand(const std::string& line)
 			Fail("bad command");
 			rest.resize(last);
 		}
-		SDL_Scancode scancode = SDL_GetScancodeFromName(rest.c_str());
-		if(scancode == SDL_SCANCODE_UNKNOWN)
-		Fail("no key \"" + rest + "\"");
-		AddKey(scancode, SDL_KMOD_NONE, ticks);
+		AddKey(ScancodeFromName(rest), SDL_KMOD_NONE, ticks);
+	}
+	else if(command == "down" || command == "up") {
+		SDL_Scancode scancode = ScancodeFromName(rest);
+		bool down = command == "down";
+		AddKeyEvent(scancode, SDL_KMOD_NONE, down, down && gKeyHeld[scancode], 0);
+		gKeyHeld[scancode] = down;
+	}
+	else if(command == "azerty" && rest.empty())
+	gAzerty = true;
+	else if(command == "unfocus" && rest.empty()) {
+		Step step = {};
+		step.event.window.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+		step.event.window.windowID = SDL_GetWindowID(gSDLWindow);
+		gSteps.push_back(step);
+		std::fill(std::begin(gKeyHeld), std::end(gKeyHeld), false);
 	}
 	else if((command == "press" || command == "release") && ReadNumbers(rest, x, y))
 	AddButton(x, y, command == "press", 0);
@@ -228,7 +280,10 @@ static void RunCommand(const std::string& line)
 	gSnapshot = rest;
 	else if(command == "state" && !rest.empty()) {
 		std::ofstream out(gFolder / rest);
-		out << "{\"screen\": \"" << gScreen << "\", \"ticks\": " << gNow * 60 / SDL_NS_PER_SECOND << ", \"ns\": " << gNow << "}\n";
+		out << "{\"screen\": \"" << gScreen << "\", \"ticks\": " << gNow * 60 / SDL_NS_PER_SECOND << ", \"ns\": " << gNow;
+		if(gScreen == "race" && run && shipCount > 0)	// not after the race, while its ships are unloaded
+		WriteRace(out);
+		out << "}\n";
 		out.close();
 		if(!out)
 		Fail("cannot write " + rest);
