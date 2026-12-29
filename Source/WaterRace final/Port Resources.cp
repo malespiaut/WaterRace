@@ -26,6 +26,7 @@
 #include				<map>
 #include				<algorithm>
 #include				<strings.h>
+#include				<sys/stat.h>
 
 #include				"Boot.h"
 #include				"PommeFiles.h"
@@ -217,6 +218,23 @@ OSErr PBGetCatInfo(CInfoPBRec* paramBlock, Boolean async)
 		}
 		fpb->ioFlFndrInfo.fdType = (header[0] == 0x01 && header[1] == 0x04) ? kMetaFileType : '????';
 	}
+
+	return noErr;
+}
+
+// The game calls this one only for the file ID of a pilot file, by its name (ioFDirIndex 0): the inode, which a copy does
+// not share either.
+OSErr PBGetCatInfoSync(CInfoPBRec* paramBlock)
+{
+	HFileInfo*					fpb = &paramBlock->hFileInfo;
+	fs::path					folder = Port_DirectoryPath(fpb->ioDirID);
+	struct stat					info;
+
+	if(fpb->ioFDirIndex != 0)
+	return paramErr;
+	if(folder.empty() || stat((folder / (const char*) fpb->ioNamePtr).c_str(), &info) != 0 || !S_ISREG(info.st_mode))
+	return fnfErr;
+	fpb->ioDirID = info.st_ino;
 
 	return noErr;
 }
