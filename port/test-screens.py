@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Acceptance test of what the debug hooks of the game used to check (#88). In a build with WATERRACE_TESTING.
 
-Usage: test-screens.py [--save DIR] GAME FLYTHROUGH_GAME
+Usage: test-screens.py [--save DIR] [--narrow] GAME FLYTHROUGH_GAME
 
 --save also writes each picture that has a reference image to DIR/NAME.png, in the form of the references, whether it matches or
 not: "--save port/references" updates them (PORTING.md, section 8).
+--narrow leaves out the 1280x720 window, which has no reference images: test-references.py runs this script nine times.
 
 Plays scripts (see playscript.py) and checks that, in a 640x480 and in a 1280x720 window:
 - the game goes through each step of its start, in order;
@@ -262,9 +263,9 @@ def check_start(result, size):
 	check(any(0.2 < level < 0.8 for level in levels), f"{message}: no picture half-way through the fade")
 
 
-def check_flight(narrow, wide):
+def check_flight(results):
 	pictures = {}
-	for size, result in zip(SIZES, (narrow, wide)):
+	for size, result in zip(SIZES, results):
 		message = "flight at {}x{}".format(*size)
 		pictures[size] = shots(result, [f"{time:04}" for time in FLIGHT], message)
 		if not pictures[size]:
@@ -282,7 +283,7 @@ def check_flight(narrow, wide):
 				f"{message}, {time}: {len(colours)} colours, {black:.1%} black, {sea:.1%} sea or sky")
 		for time, a, b in zip(FLIGHT[1:], pictures[size], pictures[size][1:]):
 			check(max(ImageStat.Stat(ImageChops.difference(a, b)).mean) > 12, f"{message}, {time}: the camera did not move")
-	if all(pictures.values()):
+	if len(pictures) == 2 and all(pictures.values()):
 		for time, a, b in zip(FLIGHT, *pictures.values()):
 			centre = b.crop((160, 0, 1120, 720)).resize((640, 480), Image.BILINEAR)
 			difference = sum(ImageStat.Stat(ImageChops.difference(centre, a)).mean) / 3
@@ -341,6 +342,7 @@ def check_menus(result):
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--save", type=Path, metavar="DIR")
+parser.add_argument("--narrow", action="store_true")
 parser.add_argument("game", type=Path)
 parser.add_argument("flythrough", type=Path)
 args = parser.parse_args()
@@ -351,16 +353,17 @@ with tempfile.TemporaryDirectory(prefix="waterrace-") as tmp, ThreadPoolExecutor
 	def run(program, name, script):
 		return pool.submit(play, copy_game(program, Path(tmp) / name / "game"), script, Path(tmp) / name / "run", 850)
 
-	flights = [run(flythrough, f"flight-{size[0]}", flight_script(size)) for size in SIZES]
-	starts = [run(game, f"start-{size[0]}", start_script(size)) for size in SIZES]
+	sizes = SIZES[:1] if args.narrow else SIZES
+	flights = [run(flythrough, f"flight-{size[0]}", flight_script(size)) for size in sizes]
+	starts = [run(game, f"start-{size[0]}", start_script(size)) for size in sizes]
 	menus = run(game, "menus", MENUS_SCRIPT)
 	check_references(starts[0].result(), START_REFERENCES)
 	check_references(menus.result(), MENUS_REFERENCES)
 	check_references(flights[0].result(), FLIGHT_REFERENCES)
-	for size, result in zip(SIZES, starts):
+	for size, result in zip(sizes, starts):
 		check_start(result.result(), size)
 	check_menus(menus.result())
-	check_flight(*(result.result() for result in flights))
+	check_flight([result.result() for result in flights])
 
 if failures:
 	sys.exit(f"{failures} failure(s)")
