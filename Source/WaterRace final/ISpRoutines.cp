@@ -109,7 +109,7 @@ enum
 //VARIABLES:
 
 static ISpElementReference		theElements[kNumNeeds];
-static ISpElementListReference	theList;
+static ISpElementListReference	theList; //Linux port: 0 before #77, as nothing calls InputSprocket_Init. The functions of the race then do nothing
 
 //FONCTIONS:
 
@@ -326,6 +326,9 @@ OSErr InputSprocket_Prepare()
 {
 	long						i;
 	
+	if(theList == 0)
+	return kError_FatalError;
+	
 	for(i = 0; i < kNumNeeds; ++i)
 	ISpElement_Flush(theElements[i]);
 	
@@ -336,6 +339,9 @@ OSErr InputSprocket_Prepare()
 
 void InputSprocket_Finished()
 {
+	if(theList == 0)
+	return;
+	
 	ISpSuspend();
 }
 
@@ -348,6 +354,13 @@ float			headRoll,
 void InputSprocket_GetShipInput(float* deviceHPos, float* deviceVPos, Boolean* button)
 {
 	UInt32					data;
+	
+	if(theList == 0) {
+		*deviceHPos = 0.0;
+		*deviceVPos = 0.0;
+		*button = false;
+		return;
+	}
 	
 #if __ENABLE_AXIS_CONTROL__
 	ISpElement_GetSimpleState(theElements[kShip_Direction], &data);
@@ -399,6 +412,9 @@ void InputSprocket_HandleGameInput()
 	Boolean				wasEvent;
 	ISpElementEvent		theEvent;
 	long				num;
+	
+	if(theList == 0)
+	return;
 	
 	//Read an event if any
 	if(ISpElementList_GetNextEvent(theList, sizeof(ISpElementEvent), &theEvent, &wasEvent) != noErr)
