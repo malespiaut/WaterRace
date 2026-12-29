@@ -27,7 +27,6 @@ asm(".section .rodata\n.Lportstub18: .string \"ParseSndHeader\"\n.text\n.globl P
 asm(".section .rodata\n.Lportstub19: .string \"PBControlSync\"\n.text\n.globl PBControlSync\n.type PBControlSync,@function\nPBControlSync: leaq .Lportstub19(%rip), %rdi\n jmp port_todo_fatal_c\n");
 asm(".section .rodata\n.Lportstub21: .string \"PBGetVInfo\"\n.text\n.globl PBGetVInfo\n.type PBGetVInfo,@function\nPBGetVInfo: leaq .Lportstub21(%rip), %rdi\n jmp port_todo_fatal_c\n");
 asm(".section .rodata\n.Lportstub22: .string \"PBHGetVInfoSync\"\n.text\n.globl PBHGetVInfoSync\n.type PBHGetVInfoSync,@function\nPBHGetVInfoSync: leaq .Lportstub22(%rip), %rdi\n jmp port_todo_fatal_c\n");
-asm(".section .rodata\n.Lportstub23: .string \"qd\"\n.text\n.globl qd\n.type qd,@function\nqd: leaq .Lportstub23(%rip), %rdi\n jmp port_todo_fatal_c\n");
 asm(".section .rodata\n.Lportstub25: .string \"SndChannelStatus\"\n.text\n.globl SndChannelStatus\n.type SndChannelStatus,@function\nSndChannelStatus: leaq .Lportstub25(%rip), %rdi\n jmp port_todo_fatal_c\n");
 asm(".section .rodata\n.Lportstub26: .string \"SndDisposeChannel\"\n.text\n.globl SndDisposeChannel\n.type SndDisposeChannel,@function\nSndDisposeChannel: leaq .Lportstub26(%rip), %rdi\n jmp port_todo_fatal_c\n");
 asm(".section .rodata\n.Lportstub27: .string \"SndDoCommand\"\n.text\n.globl SndDoCommand\n.type SndDoCommand,@function\nSndDoCommand: leaq .Lportstub27(%rip), %rdi\n jmp port_todo_fatal_c\n");

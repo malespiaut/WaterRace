@@ -35,7 +35,7 @@ void GetFNum(ConstStr255Param name, short* familyID)
 	*familyID = 0;
 }
 
-// QuickDraw's Random: uniform in -32767..32767.
+// QuickDraw's Random: uniform in -32767..32767. The game set qd.randSeed from the clock: SDL_rand seeds itself, unless SDL_srand came first.
 short Random(void)
 {
 	return (short) (SDL_rand(65535) - 32767);
