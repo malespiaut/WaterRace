@@ -289,7 +289,7 @@ void PlayMode_GetStatus(PilotPtr pilot, Str31 status)
 			
 			case kPilotType_TimeRace:
 			case kPilotType_Duel:
-			BlockMove(kString_Interface_Level, status, sizeof(Str31));
+			BlockMove(kString_Interface_Level, status, sizeof(kString_Interface_Level)); //Linux port: here and below, not sizeof(Str31), past the literal
 			++status[0];
 			FastNumToString1(pilot->points + 1, &status[status[0]]);
 			break;
@@ -297,22 +297,22 @@ void PlayMode_GetStatus(PilotPtr pilot, Str31 status)
 			case kPilotType_FreePlay:
 			case kPilotType_AddOns:
 			default:
-			BlockMove(kString_Interface_NA, status, sizeof(Str31));
+			BlockMove(kString_Interface_NA, status, sizeof(kString_Interface_NA));
 			break;
 			
 		}
 		break;
 		
 		case kStatus_Dead:
-		BlockMove(kString_Interface_GameOver, status, sizeof(Str31));
+		BlockMove(kString_Interface_GameOver, status, sizeof(kString_Interface_GameOver));
 		break;
 		
 		case kStatus_Challenge:
-		BlockMove(kString_Interface_Challenge, status, sizeof(Str31));
+		BlockMove(kString_Interface_Challenge, status, sizeof(kString_Interface_Challenge));
 		break;
 		
 		case kStatus_Champion:
-		BlockMove(kString_Interface_Champion, status, sizeof(Str31));
+		BlockMove(kString_Interface_Champion, status, sizeof(kString_Interface_Champion));
 		break;
 		
 	}
@@ -964,23 +964,23 @@ Boolean PlayMode_GetHistoricEntry(PilotPtr pilot, long num, Str31 text1, Str31 t
 	TerrainPreloadedDataPtr	terrainData;
 	
 	if(num < 0) {
-		BlockMove(kString_Interface_RaceLocation, text1, sizeof(Str31));
+		BlockMove(kString_Interface_RaceLocation, text1, sizeof(kString_Interface_RaceLocation));
 		switch(pilot->mode) {
 			
 			case kPilotType_Tournament:
-			BlockMove(kString_Interface_Rank, text2, sizeof(Str31));
-			BlockMove(kString_Interface_Score, text3, sizeof(Str31));
+			BlockMove(kString_Interface_Rank, text2, sizeof(kString_Interface_Rank));
+			BlockMove(kString_Interface_Score, text3, sizeof(kString_Interface_Score));
 			break;
 			
 			case kPilotType_TimeRace:
-			BlockMove(kString_Interface_TimeLeft, text2, sizeof(Str31));
+			BlockMove(kString_Interface_TimeLeft, text2, sizeof(kString_Interface_TimeLeft));
 			text3[0] = 0;
 			break;
 			
 			case kPilotType_Duel:
 			case kPilotType_FreePlay:
 			case kPilotType_AddOns:
-			BlockMove(kString_Interface_Rank, text2, sizeof(Str31));
+			BlockMove(kString_Interface_Rank, text2, sizeof(kString_Interface_Rank));
 			text3[0] = 0;
 			break;
 			
@@ -997,7 +997,7 @@ Boolean PlayMode_GetHistoricEntry(PilotPtr pilot, long num, Str31 text1, Str31 t
 			
 			case kPilotType_Tournament:
 			if(race->rank == -1)
-			BlockMove(kString_Interface_NA, text2, sizeof(Str31));
+			BlockMove(kString_Interface_NA, text2, sizeof(kString_Interface_NA));
 			else
 			NumToString(race->rank, text2);
 			NumToString(race->score, text3);
@@ -1012,7 +1012,7 @@ Boolean PlayMode_GetHistoricEntry(PilotPtr pilot, long num, Str31 text1, Str31 t
 			case kPilotType_FreePlay:
 			case kPilotType_AddOns:
 			if(race->rank == -1)
-			BlockMove(kString_Interface_NA, text2, sizeof(Str31));
+			BlockMove(kString_Interface_NA, text2, sizeof(kString_Interface_NA));
 			else
 			NumToString(race->rank, text2);
 			text3[0] = 0;
