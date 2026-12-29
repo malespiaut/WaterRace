@@ -19,15 +19,23 @@
  *****************************************************************************/
 
 
+#include				"Boot.h"
 #include				"WaterRace.h"
 #include				"Data Files.h"
 
 #include				"Folder Utils.h"
 #include				"MetaFile Utils.h"
 
+#include				<algorithm>
 #include				<cstddef>
+#include				<cstdio>
 #include				<cstring>
 #include				"Utilities/structpack.h"
+
+//CONSTANTES:
+
+#define					kPreview_Width			97
+#define					kPreview_Height			74
 
 //VARIABLES:
 
@@ -175,6 +183,26 @@ void Close_DataFiles()
 	UseResFile(mainResFileID);
 }
 
+//Linux port: the ship and location previews are PNGs, converted by tools/convert_previews.py (PORTING.md 5.3).
+//An add-on may come without them: it gets a grey picture of the same size
+static PicHandle Preload_Preview(MetaFile_ReferencePtr reference, const char* fileName, const char* previewName)
+{
+	char						path[512];
+	PicHandle					preview;
+	UInt32*						pixels;
+	
+	snprintf(path, sizeof(path), kDataFolderName "/Previews/%s/%s.png", reference->textureFolder, previewName);
+	preview = Port_NewPictureFromPNG(path);
+	if(preview != nil)
+	return preview;
+	
+	fprintf(stderr, "Data: no preview for \"%s\", cannot read \"%s\": see tools/convert_previews.py\n", fileName, path);
+	preview = Port_NewPicture(kPreview_Width, kPreview_Height);
+	pixels = (UInt32*) (**preview).__pomme_pixelsARGB32;
+	std::fill_n(pixels, kPreview_Width * kPreview_Height, SDL_Swap32BE(0xFF808080));
+	return preview;
+}
+
 static OSErr Preload_Terrain(FSSpec* file, MetaFile_ReferencePtr reference, TerrainPreloadedDataPtr dataEntry)
 {
 	Data_TerrainDescriptionPtr	terrainDescription;
@@ -184,8 +212,6 @@ static OSErr Preload_Terrain(FSSpec* file, MetaFile_ReferencePtr reference, Terr
 	long						i;
 	OSType						dataType,
 								dataID;
-	Ptr							enablePreview,
-								disablePreview;
 	
 	//Extract terrain id
 	theError = MetaFile_Read_TerrainNameID_ByIndex(reference, name, &id, 1);
@@ -256,40 +282,15 @@ static OSErr Preload_Terrain(FSSpec* file, MetaFile_ReferencePtr reference, Terr
 	UnpackIntsBE(2, 3, &terrainDescription->location_H); //location_H, location_V, maxNetworkPlayers
 	UnpackU32BEInPlace(&terrainDescription->languageCode);
 	
-	//Extract terrain preview - enable
-	dataType = kSubTag_Image;
-	dataID = kEnablePreviewID;
-	theError = MetaFile_Read_Data(reference, &dataType, kMetaFile_UseID, (Ptr*) &enablePreview, &dataID);
-	if(theError) {
-		DisposePtr((Ptr) terrainDescription);
-		return kError_TagMissing_Preview;
-	}
-		
-	//Extract terrain preview - disable
-	dataType = kSubTag_Image;
-	dataID = kDisablePreviewID;
-	theError = MetaFile_Read_Data(reference, &dataType, kMetaFile_UseID, (Ptr*) &disablePreview, &dataID);
-	if(theError) {
-		DisposePtr((Ptr) enablePreview);
-		DisposePtr((Ptr) terrainDescription);
-		return kError_TagMissing_Preview;
-	}
-	
 	//OK: append terrain to list
 	dataEntry->fileSpec = *file;
 	dataEntry->ID = id;
 	memset(&dataEntry->description, 0, sizeof(Data_TerrainDescription));
 	BlockMove(terrainDescription, &dataEntry->description, GetPtrSize((Ptr) terrainDescription));
-	theError = PtrToHand(enablePreview, (Handle*) &dataEntry->enablePreview, GetPtrSize((Ptr) enablePreview));
-	if(theError)
-	return theError;
-	theError = PtrToHand(disablePreview, (Handle*) &dataEntry->disablePreview, GetPtrSize((Ptr) disablePreview));
-	if(theError)
-	return theError;
-				
+	dataEntry->enablePreview = Preload_Preview(reference, file->cName, "Enbl");
+	dataEntry->disablePreview = Preload_Preview(reference, file->cName, "Dsbl");
+	
 	//Clean up
-	DisposePtr((Ptr) disablePreview);
-	DisposePtr((Ptr) enablePreview);
 	DisposePtr((Ptr) terrainDescription);
 	
 	return noErr;
@@ -304,8 +305,6 @@ static OSErr Preload_Ship(FSSpec* file, MetaFile_ReferencePtr reference, ShipPre
 	long						i;
 	OSType						dataType,
 								dataID;
-	Ptr							enablePreview,
-								disablePreview;
 	
 	//Extract ship id
 	theError = MetaFile_Read_MegaObjectNameID_ByIndex(reference, name, &id, 1);
@@ -380,25 +379,6 @@ static OSErr Preload_Ship(FSSpec* file, MetaFile_ReferencePtr reference, ShipPre
 	UnpackIntsBE(4, 3, shipDescription->points);
 	UnpackU32BEInPlace(&shipDescription->languageCode);
 	
-	//Extract ship preview - enable
-	dataType = kSubTag_Image;
-	dataID = kEnablePreviewID;
-	theError = MetaFile_Read_Data(reference, &dataType, kMetaFile_UseID, (Ptr*) &enablePreview, &dataID);
-	if(theError) {
-		DisposePtr((Ptr) shipDescription);
-		return kError_TagMissing_Preview;
-	}
-	
-	//Extract ship preview - disable
-	dataType = kSubTag_Image;
-	dataID = kDisablePreviewID;
-	theError = MetaFile_Read_Data(reference, &dataType, kMetaFile_UseID, (Ptr*) &disablePreview, &dataID);
-	if(theError) {
-		DisposePtr((Ptr) enablePreview);
-		DisposePtr((Ptr) shipDescription);
-		return kError_TagMissing_Preview;
-	}
-	
 	//OK: append ship to list
 	dataEntry->fileSpec = *file;
 	dataEntry->ID = id;
@@ -407,16 +387,10 @@ static OSErr Preload_Ship(FSSpec* file, MetaFile_ReferencePtr reference, ShipPre
 #else
 	BlockMove(shipDescription, &dataEntry->description, sizeof(Data_ShipDescription));
 #endif
-	theError = PtrToHand(enablePreview, (Handle*) &dataEntry->enablePreview, GetPtrSize((Ptr) enablePreview));
-	if(theError)
-	return theError;
-	theError = PtrToHand(disablePreview, (Handle*) &dataEntry->disablePreview, GetPtrSize((Ptr) disablePreview));
-	if(theError)
-	return theError;
-				
+	dataEntry->enablePreview = Preload_Preview(reference, file->cName, "Enbl");
+	dataEntry->disablePreview = Preload_Preview(reference, file->cName, "Dsbl");
+	
 	//Clean up
-	DisposePtr((Ptr) disablePreview);
-	DisposePtr((Ptr) enablePreview);
 	DisposePtr((Ptr) shipDescription);
 	
 	return noErr;

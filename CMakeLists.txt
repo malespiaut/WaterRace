@@ -148,7 +148,7 @@ waterrace_add_test(NAME text-lines COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_
 
 # Ship and location previews (#74): converted to PNG, loaded by the preload, compared with Pomme's decoding of the PICTs
 waterrace_add_test(NAME previews COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-previews.py $<TARGET_FILE:test-previews>
-         ${CMAKE_SOURCE_DIR} PENDING)
+         ${CMAKE_SOURCE_DIR})
 
 # Practice Zone load test (#45): Terrain, TerrainMesh, SeaMesh, View and the texture lists read from the big-endian layout
 waterrace_add_test(NAME terrain COMMAND test-terrain)
