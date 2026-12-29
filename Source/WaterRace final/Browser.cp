@@ -1365,6 +1365,7 @@ static OSErr Browser_Start(PilotPtr pilot, DataSetPtr dataSet)
 static Boolean Browser_Run(OSType* gameMode, PilotPtr pilot, OSType* terrainID, OSType* shipID, DataSetPtr dataSet)
 {
 	Boolean					run = true,
+							pressed,
 							over;
 	long					i,
 							startTime;
@@ -1380,6 +1381,7 @@ static Boolean Browser_Run(OSType* gameMode, PilotPtr pilot, OSType* terrainID, 
 	InitCursor();
 	Port_ScreenReady("browser");
 	while(run) {
+		pressed = Button(); //Linux port: before GetMouse, or a move and a click that come together act on the old position
 		GetMouse(&mouse);
 		
 		//Handle mouse over
@@ -1417,7 +1419,7 @@ static Boolean Browser_Run(OSType* gameMode, PilotPtr pilot, OSType* terrainID, 
 		overButton = button;
 		
 		//Did the user press the mouse button?
-		if(Button()) {
+		if(pressed) {
 			if(overButton != kButton_None) {
 				Interface_ButtonDraw(overButton, kActive);
 				Sound_PlaySFx(kSFxConfirm);
