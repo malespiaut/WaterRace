@@ -265,7 +265,7 @@ static pascal void Server_ClientEndpointNotifier(void* client, OTEventCode code,
 		case kOTProviderWillClose:
 		case kOTProviderIsClosed:
 		if(((ClientConnectionPtr) client)->status == kClientStatus_RaceRunning) {
-			BlockMove(kString_Network_PlayerOffLine, ((ClientConnectionPtr) client)->player->networkText, sizeof(Str31));
+			BlockMove(kString_Network_PlayerOffLine, ((ClientConnectionPtr) client)->player->networkText, sizeof(kString_Network_PlayerOffLine));
 			((ClientConnectionPtr) client)->player->shipPilotType = kPilot_RemoteOffLine;
 		}
 		((ClientConnectionPtr) client)->status = kClientStatus_Offline;
@@ -279,7 +279,7 @@ static pascal void Server_ClientEndpointNotifier(void* client, OTEventCode code,
 			serverStatus = kServerStatus_Offline;
 		}
 		if(((ClientConnectionPtr) client)->status == kClientStatus_RaceRunning) {
-			BlockMove(kString_Network_PlayerOffLine, ((ClientConnectionPtr) client)->player->networkText, sizeof(Str31));
+			BlockMove(kString_Network_PlayerOffLine, ((ClientConnectionPtr) client)->player->networkText, sizeof(kString_Network_PlayerOffLine));
 			((ClientConnectionPtr) client)->player->shipPilotType = kPilot_RemoteOffLine;
 		}
 		((ClientConnectionPtr) client)->status = kStatus_OffLine;
@@ -631,7 +631,7 @@ OSErr Server_ConnectLocalBot(OSType characterID)
 	client->address.fHost = Network_GetComputerIP();
 	client->info.gameVersion = kNetGameVersion;
 	CopyFirstName(characterData->description.realName, client->info.playerName);
-	BlockMove(kString_Network_BotLocation, client->info.playerLocation, sizeof(Str31));
+	BlockMove(kString_Network_BotLocation, client->info.playerLocation, sizeof(kString_Network_BotLocation));
 	client->info.password[0] = 0;
 	client->info.shipID = characterData->description.shipID;
 	client->info.setID = characterData->description.textureSetID;

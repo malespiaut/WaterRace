@@ -894,7 +894,7 @@ static Boolean Check_Replay()
 			Str31			temp;
 			
 			GetTime(&time);
-			BlockMove(kString_Misc_ReplayFileName, name, sizeof(Str31));
+			BlockMove(kString_Misc_ReplayFileName, name, sizeof(kString_Misc_ReplayFileName));
 			NumToString(time.hour, temp);
 			BlockMove(&temp[1], &name[name[0] + 1], temp[0]);
 			name[0] += temp[0];
@@ -1408,9 +1408,9 @@ OSErr Game_Run()
 #endif					
 					//Post message to ship driver
 					if(shipList[i].player->rank == 1)
-					BlockMove(kString_Driver_LocalWon, shipList[i].player->infoText, sizeof(Str31));
+					BlockMove(kString_Driver_LocalWon, shipList[i].player->infoText, sizeof(kString_Driver_LocalWon));
 					else
-					BlockMove(kString_Driver_LocalFinish, shipList[i].player->infoText, sizeof(Str31));
+					BlockMove(kString_Driver_LocalFinish, shipList[i].player->infoText, sizeof(kString_Driver_LocalFinish));
 					shipList[i].player->infoMaxTime = worldState->frameTime + 2 * kTimeUnit;
 					
 					//Post message to other ship drivers
