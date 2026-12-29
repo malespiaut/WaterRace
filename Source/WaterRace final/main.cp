@@ -310,9 +310,11 @@ static void Boot_Sequence()
 	fprintf(stderr, "network: not ported yet\n");
 #endif
 	
-	//Init ISp - Linux port: SDL input replaces InputSprocket in P5 (PORTING.md 6.4)
-	fprintf(stderr, "input: not ported yet\n");
+	//Init ISp
 	UseResFile(mainResFileID);
+	theError = InputSprocket_Init();
+	if(theError)
+	Wrapper_Error_Display(137, theError, nil, true);
 	
 	//One window: no screen to pick, no driver to check
 	mainGDHandle = nil;
@@ -366,12 +368,13 @@ static void Shut_Down()
 	//Do clean up
 	SpinningCursor_Quit();
 	TextEngine_Quit();
-	//Linux port: no interface sfx and no InputSprocket to quit, Boot_Sequence did not start them (P5)
+	//Linux port: no interface sfx to quit, Boot_Sequence did not start them (P5)
 	InfinityPlayer_Quit();
 #if !__DEMO_MODE__
 	if(networkAvailable)
 	Network_Quit();
 #endif
+	InputSprocket_Quit();
 	Screen_Quit();
 #if __USE_AUDIO_CD_TRACKS__
 	if(audioCD)

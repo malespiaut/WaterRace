@@ -21,6 +21,7 @@
 
 #include				<InputSprocket.h>
 
+#include				"Boot.h"
 #include				"WaterRace.h"
 #include				"Strings.h"
 #include				"Preferences.h"
@@ -38,39 +39,18 @@
 
 //CONSTANTES:
 
-#define					kSimple						100
-#define					kDirectionIconID			200
-#define					kThrustIconID				201
-#define					kButtonTurboIconID			202
-#define					kDirectionThrustIconID		203
-#define					kGameButtonIconID			204
-
-#define					kShip_NameResID				400
-#define					kGame_NameResID				401
-
-#define					kISpElementLabel_Btn_None	'????'
-
-#define					kSetListResourceID			128
-
 #define					kVolume_Step				16
 #define					kVolume_Max					255
 
-#if __ENABLE_AXIS_CONTROL__
 enum
 {
 	kShip_Turbo = 0,
-	kShip_Direction,
-	kShip_Thrust,
+	kShip_Left,
+	kShip_Right,
+	kShip_Down,
+	kShip_Up,
 	kShip_NumNeeds
 };
-#else
-enum
-{
-	kShip_Turbo = 0,
-	kShip_DirectionAndThrust,
-	kShip_NumNeeds
-};
-#endif
 
 enum
 {
@@ -95,337 +75,96 @@ enum
 	kGame_MusicVolumeUp,
 	kGame_FXVolumeDown,
 	kGame_FXVolumeUp,
-#if __VR_MODE__
-	kHead_Roll,
-	kHead_Pitch,
-	kHead_Yaw,
-#endif	
 	kGame_NumNeeds
 };
 
 #define					kNumNeeds					(kShip_NumNeeds + kGame_NumNeeds)
-#define					kRefConOffset				0xFF
 
 //VARIABLES:
 
-static ISpElementReference		theElements[kNumNeeds];
-static ISpElementListReference	theList; //Linux port: 0 before #77, as nothing calls InputSprocket_Init. The functions of the race then do nothing
+//Linux port: the default keys of ISpRoutines.r, by their place on the keyboard
+static const SDL_Scancode		theElements[] = {
+									SDL_SCANCODE_SPACE,		//kShip_Turbo
+									SDL_SCANCODE_LEFT,		//kShip_Left
+									SDL_SCANCODE_RIGHT,		//kShip_Right
+									SDL_SCANCODE_DOWN,		//kShip_Down
+									SDL_SCANCODE_UP,		//kShip_Up
+									SDL_SCANCODE_TAB,		//kGame_ShipDrop
+									SDL_SCANCODE_ESCAPE,	//kGame_Escape
+									SDL_SCANCODE_F1,		//kGame_Camera_Follow
+									SDL_SCANCODE_F2,		//kGame_Camera_Head
+									SDL_SCANCODE_F3,		//kGame_Camera_Onboard
+									SDL_SCANCODE_F4,		//kGame_Camera_Track
+									SDL_SCANCODE_F5,		//kGame_Camera_Terrain
+									SDL_SCANCODE_0,			//kGame_Target_Local
+									SDL_SCANCODE_1,			//kGame_Target_1
+									SDL_SCANCODE_2,			//kGame_Target_2
+									SDL_SCANCODE_3,			//kGame_Target_3
+									SDL_SCANCODE_4,			//kGame_Target_4
+									SDL_SCANCODE_5,			//kGame_Target_5
+									SDL_SCANCODE_6,			//kGame_Target_6
+									SDL_SCANCODE_7,			//kGame_Target_7
+									SDL_SCANCODE_8,			//kGame_Target_8
+									SDL_SCANCODE_BACKSPACE,	//kGame_TakeScreenshot
+									SDL_SCANCODE_F9,		//kGame_MusicVolumeDown
+									SDL_SCANCODE_F10,		//kGame_MusicVolumeUp
+									SDL_SCANCODE_F11,		//kGame_FXVolumeDown
+									SDL_SCANCODE_F12		//kGame_FXVolumeUp
+								};
+static_assert(sizeof(theElements) / sizeof(theElements[0]) == kNumNeeds, "one key for each need");
 
 //FONCTIONS:
 
-static void InputSprocket_SetKeyboardActivation(Boolean active)
+//Linux port: no dialog to choose the keys before M4 (#7)
+OSStatus ISpConfigure(ISpEventProcPtr eventProc)
 {
-	ISpDeviceReference		buffer[kSimple];
-	UInt32        			count;
-
-	ISpDevices_ExtractByClass(kISpDeviceClass_Keyboard,kSimple,&count, buffer);
-
-	if(active)
-	ISpDevices_Activate(count,buffer);
-	else
-	ISpDevices_Deactivate(count, buffer);
+	return unimpErr;
 }
 
-static void InputSprocket_SetMouseActivation(Boolean active)
-{
-	ISpDeviceReference		buffer[kSimple];
-	UInt32        			count;
-
-	ISpDevices_ExtractByClass(kISpDeviceClass_Mouse, kSimple, &count, buffer);
-	        
-	if(active)
-	ISpDevices_Activate(count,buffer);
-	else
-	ISpDevices_Deactivate(count, buffer);
-}
+//Linux port: Port Events.cp keeps the state of the keys at all times. Nothing to start or stop here.
 
 OSErr InputSprocket_Init()
 {
-	ISpNeed					theNeeds[kNumNeeds];
-	ISpNeed*				need;
-	OSErr					theError;
-	long					i;
-	
-	theError = ISpStartup();
-	if(theError)
-	return theError;
-	
-	//Create Turbo button
-	need = &theNeeds[kShip_Turbo];
-	GetIndString(need->name, kShip_NameResID, 3);
-	need->iconSuiteResourceId = kButtonTurboIconID;
-	need->playerNum = 0;
-	need->group = 0;
-	need->theKind = kISpElementKind_Button;
-	need->theLabel = kISpElementLabel_Btn_Fire;
-	need->flags = kISpNeedFlag_PolledOnly;
-	need->reserved1 = 0;
-	need->reserved2 = 0;
-	need->reserved3 = 0;
-	
-	//Create Ship control
-#if __ENABLE_AXIS_CONTROL__
-	need = &theNeeds[kShip_Direction];
-	GetIndString(need->name, kShip_NameResID, 1);
-	need->iconSuiteResourceId = kDirectionIconID;
-	need->playerNum = 0;
-	need->group = 0;
-	need->theKind = kISpElementKind_Axis;
-	need->theLabel = kISpElementLabel_Axis_XAxis;
-	need->flags = kISpNeedFlag_PolledOnly + kISpNeedFlag_NoMultiConfig;
-	need->reserved1 = 0;
-	need->reserved2 = 0;
-	need->reserved3 = 0;
-	
-	need = &theNeeds[kShip_Thrust];
-	GetIndString(need->name, kShip_NameResID, 2);
-	need->iconSuiteResourceId = kThrustIconID;
-	need->playerNum = 0;
-	need->group = 0;
-	need->theKind = kISpElementKind_Axis;
-	need->theLabel = kISpElementLabel_Axis_YAxis;
-	need->flags = kISpNeedFlag_PolledOnly + kISpNeedFlag_NoMultiConfig;
-	need->reserved1 = 0;
-	need->reserved2 = 0;
-	need->reserved3 = 0;
-#else
-	need = &theNeeds[kShip_DirectionAndThrust];
-	GetIndString(need->name, kShip_NameResID, 4);
-	need->iconSuiteResourceId = kDirectionThrustIconID;
-	need->playerNum = 0;
-	need->group = 0;
-	need->theKind = kISpElementKind_DPad;
-	need->theLabel = kISpElementLabel_Pad_POV;
-	need->flags = kISpNeedFlag_PolledOnly + kISpNeedFlag_NoMultiConfig;
-	need->reserved1 = 0;
-	need->reserved2 = 0;
-	need->reserved3 = 0;
-#endif
-
-	//Create interface buttons
-#if __VR_MODE__
-	for(i = 0; i < kHead_Roll; ++i) {
-#else
-	for(i = 0; i < kGame_NumNeeds; ++i) {
-#endif
-		need = &theNeeds[kShip_NumNeeds + i];
-		GetIndString(need->name, kGame_NameResID, i + 1);
-		need->iconSuiteResourceId = kGameButtonIconID;
-		need->playerNum = 0;
-		need->group = 1;
-		need->theKind = kISpElementKind_Button;
-		need->theLabel = kISpElementLabel_Btn_None;
-		need->flags = kISpNeedFlag_Utility + kISpNeedFlag_EventsOnly + kISpNeedFlag_NoMultiConfig;
-		need->reserved1 = 0;
-		need->reserved2 = 0;
-		need->reserved3 = 0;
-	}
-	
-#if __VR_MODE__
-	//VR Mode
-	need = &theNeeds[kShip_NumNeeds + kHead_Roll];	
-	BlockMove("\004Roll", need->name, sizeof("\004Roll"));
-	need->iconSuiteResourceId = 0;
-	need->playerNum = 0;
-	need->group = 0;
-	need->theKind = kISpElementKind_Axis;
-	need->theLabel = kISpElementLabel_Axis_Rz;
-	need->flags = kISpNeedFlag_PolledOnly + kISpNeedFlag_NoMultiConfig;
-	need->reserved1 = 0;
-	need->reserved2 = 0;
-	need->reserved3 = 0;
-	
-	need = &theNeeds[kShip_NumNeeds + kHead_Pitch];	
-	BlockMove("\005Pitch", need->name, sizeof("\005Pitch"));
-	need->iconSuiteResourceId = 0;
-	need->playerNum = 0;
-	need->group = 0;
-	need->theKind = kISpElementKind_Axis;
-	need->theLabel = kISpElementLabel_Axis_Rx;
-	need->flags = kISpNeedFlag_PolledOnly + kISpNeedFlag_NoMultiConfig;
-	need->reserved1 = 0;
-	need->reserved2 = 0;
-	need->reserved3 = 0;
-	
-	need = &theNeeds[kShip_NumNeeds + kHead_Yaw];	
-	BlockMove("\003Yaw", need->name, sizeof("\003Yaw"));
-	need->iconSuiteResourceId = 0;
-	need->playerNum = 0;
-	need->group = 0;
-	need->theKind = kISpElementKind_Axis;
-	need->theLabel = kISpElementLabel_Axis_Ry;
-	need->flags = kISpNeedFlag_PolledOnly + kISpNeedFlag_NoMultiConfig;
-	need->reserved1 = 0;
-	need->reserved2 = 0;
-	need->reserved3 = 0;
-#endif
-	
-	//Patch Escape button
-	need = &theNeeds[kShip_NumNeeds + kGame_Escape];
-	need->theLabel = kISpElementLabel_Btn_Quit;
-	need->flags |= kISpNeedFlag_NoConfig;
-	
-	//Create virtuals
-	theError = ISpElement_NewVirtualFromNeeds(kNumNeeds, theNeeds, theElements, 0);
-	if(theError)
-	return theError;
-	
-	//Create element list
-	theError = ISpElementList_New(0, nil, &theList, 0);
-	if(theError)
-	return theError;
-	
-	//Populate element list
-#if __VR_MODE__
-	for(i = 0; i < kHead_Roll; ++i) {
-#else
-	for(i = 0; i < kGame_NumNeeds; ++i) {
-#endif
-		theError = ISpElementList_AddElements(theList, kRefConOffset + i, 1, &theElements[kShip_NumNeeds + i]);
-		if(theError)
-		return theError;
-	}
-	
-#if __ENABLE_MOUSE_CONTROL__
-	InputSprocket_SetMouseActivation(true);
-#else
-	if(thePrefs.controlFlags & kPref_ControlFlagMouseOn)
-	InputSprocket_SetMouseActivation(true);
-#endif
-	InputSprocket_SetKeyboardActivation(true);
-	
-	//Init ISp
-#if __VR_MODE__
-	theError = ISpInit(kNumNeeds, theNeeds, theElements, kCreatorType, 'VRMd', 0, kSetListResourceID, 0);
-#else
-	theError = ISpInit(kNumNeeds, theNeeds, theElements, kCreatorType, 'vrs5', 0, kSetListResourceID, 0);
-#endif
-	if(theError)
-	return theError;
-	
-	//Stop data flow
-	ISpSuspend();
-	
-#if __VR_MODE__
-	//Configure ISp
-	ISpConfigure(nil);
-#endif	
-	
 	return noErr;
 }
 
 void InputSprocket_Quit()
 {
-	ISpStop();
-	ISpElement_DisposeVirtual(kNumNeeds, theElements);
-	ISpElementList_Dispose(theList);
-	ISpShutdown();
 }
 
 OSErr InputSprocket_Prepare()
 {
-	long						i;
-	
-	if(theList == 0)
-	return kError_FatalError;
-	
-	for(i = 0; i < kNumNeeds; ++i)
-	ISpElement_Flush(theElements[i]);
-	
-	ISpResume();
-	
-	return noErr;
+	return noErr; //Port_ScreenReady drops the keys that were pressed before the race
 }
 
 void InputSprocket_Finished()
 {
-	if(theList == 0)
-	return;
-	
-	ISpSuspend();
 }
-
-#if __VR_MODE__
-float			headRoll,
-				headPitch,
-				headYaw;
-#endif
 
 void InputSprocket_GetShipInput(float* deviceHPos, float* deviceVPos, Boolean* button)
 {
-	UInt32					data;
-	
-	if(theList == 0) {
-		*deviceHPos = 0.0;
-		*deviceVPos = 0.0;
-		*button = false;
-		return;
-	}
-	
-#if __ENABLE_AXIS_CONTROL__
-	ISpElement_GetSimpleState(theElements[kShip_Direction], &data);
-	*deviceHPos = 2.0 * (float) data / (float) kISpAxisMaximum - 1.0;
-	
-	ISpElement_GetSimpleState(theElements[kShip_Thrust], &data);
-	*deviceVPos = 2.0 * (float) data / (float) kISpAxisMaximum - 1.0;
-#else
-	ISpElement_GetSimpleState(theElements[kShip_DirectionAndThrust], &data);
-	switch(data) {
-		case kISpPadIdle: *deviceHPos = 0.0; *deviceVPos = 0.0; break;
-		case kISpPadLeft: *deviceHPos = -1.0; *deviceVPos = 0.0; break;
-		case kISpPadUpLeft: *deviceHPos = -1.0; *deviceVPos = 1.0; break;
-		case kISpPadUp: *deviceHPos = 0.0; *deviceVPos = 1.0; break;
-		case kISpPadUpRight: *deviceHPos = 1.0; *deviceVPos = 1.0; break;
-		case kISpPadRight: *deviceHPos = 1.0; *deviceVPos = 0.0; break;
-		case kISpPadDownRight: *deviceHPos = 1.0; *deviceVPos = -1.0; break;
-		case kISpPadDown: *deviceHPos = 0.0; *deviceVPos = -1.0; break;
-		case kISpPadDownLeft: *deviceHPos = -1.0; *deviceVPos = -1.0; break;
-	}
-#endif
-	
-	ISpElement_GetSimpleState(theElements[kShip_Turbo], &data);
-	if(data == kISpButtonDown)
-	*button = true;
-	else
-	*button = false;
-	
-#if __VR_MODE__
-	{
-		long			data;
-		
-		ISpElement_GetSimpleState(theElements[kShip_NumNeeds + kHead_Roll], (unsigned long*) &data);
-		headRoll = 180.0 * (float) data / (float) kISpAxisMiddle;
-		ISpElement_GetSimpleState(theElements[kShip_NumNeeds + kHead_Pitch], (unsigned long*) &data);
-		headPitch = 180.0 * (float) data / (float) kISpAxisMiddle;
-		ISpElement_GetSimpleState(theElements[kShip_NumNeeds + kHead_Yaw], (unsigned long*) &data);
-		headYaw = -180.0 * (float) data / (float) kISpAxisMiddle;
-		
-		headRoll = DegreesToRadians(headRoll);
-		headPitch = DegreesToRadians(headPitch);
-		headYaw = DegreesToRadians(headYaw);
-	}
-#endif
+	*deviceHPos = (float) Port_IsKeyDown(theElements[kShip_Right]) - (float) Port_IsKeyDown(theElements[kShip_Left]);
+	*deviceVPos = (float) Port_IsKeyDown(theElements[kShip_Up]) - (float) Port_IsKeyDown(theElements[kShip_Down]);
+	*button = Port_IsKeyDown(theElements[kShip_Turbo]);
 }
 
 void InputSprocket_HandleGameInput()
 {
-	Boolean				wasEvent;
-	ISpElementEvent		theEvent;
-	long				num;
+	SDL_KeyboardEvent	theEvent;
+	long				need,
+						num;
 	
-	if(theList == 0)
-	return;
-	
-	//Read an event if any
-	if(ISpElementList_GetNextEvent(theList, sizeof(ISpElementEvent), &theEvent, &wasEvent) != noErr)
-	return;
-	if(!wasEvent)
-	return;
-	if(theEvent.data != kISpButtonDown)
-	return;
+	//Read the next press of a game key, if any
+	do {
+		if(!Port_GetKeyPress(&theEvent))
+		return;
+		for(need = 0; need < kGame_NumNeeds; ++need)
+		if(theElements[kShip_NumNeeds + need] == theEvent.scancode)
+		break;
+	} while(theEvent.repeat || (need == kGame_NumNeeds));
 	
 	//Dispatch event
-	switch(theEvent.refCon - kRefConOffset) {
+	switch(need) {
 		
 		case kGame_ShipDrop:
 		if((gameConfig.gameMode == kGameMode_Replay) || (localShip == nil))
@@ -488,14 +227,14 @@ void InputSprocket_HandleGameInput()
 		case kGame_Target_8:
 		if(!shipCount)
 		break;
-		if(theEvent.refCon - kRefConOffset == kGame_Target_Local) {
+		if(need == kGame_Target_Local) {
 			if(localShip == nil)
 			break;
 			
 			num = localShip->shipNum;
 		}
 		else {
-			num = theEvent.refCon - kRefConOffset - kGame_Target_1;
+			num = need - kGame_Target_1;
 			if(num >= shipCount)
 			num = shipCount - 1;
 		}
