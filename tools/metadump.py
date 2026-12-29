@@ -8,6 +8,7 @@ Prints one record per line, in a fixed order, so a C++ test can print the same l
   shape <path> <id> shading=<s> points=<p> triangles=<t> normals=<n> bbox=<x0>,<y0>,<z0>,<x1>,<y1>,<z1> name=<name>
   mesh <path> <tmsh|smsh> <id> points=<p> triangles=<t> bbox=... name=<name>
   cptx <path> <name> <width> <height>
+  physics <path> <field>=<value> ...            (the 'shpp' of a ship, without its unused end; a vector is x,y,z)
   FAIL <path> #<entry> <tag>[/<subtag>] <reason>
 Exit status is 1 if any FAIL line was printed.
 """
@@ -26,6 +27,30 @@ FIXED = {"shap": 300, "txst": 1680, "scrp": 192, "cmra": 136, "terr": 5636, "tms
 MEGA = {0x0300: 3004, 0x0310: 3932}  # by tag version
 TRDS = (1392, 1396)
 SHDT = {16: 56, 17: 76, 19: 28, 18: 104}  # by shape shading: sprite, light, lens, particle (audio is variable)
+# 'shpp', in the order of Data_ShipPhysicParameter: (format, fields). The PowerPC compiler pads version to 4 bytes.
+PHYSICS = (
+    ("H2x", "version"),
+    ("i", "propulsionType propulsionSteering turboSteering rudderType"),
+    ("f", "area_frontal area_lateral area_floor Cx_H Cx_L Cx_V Cw Cf"),
+    ("f", "archimedeCorrectionFactor_front archimedeCorrectionFactor_back area_rotationnal Cx_R"),
+    ("f", "mass inertia_roll inertia_pitch inertia_yaw"),
+    ("f", "power_Max power_Turbo power_MaxReverse power_ChangePerSec power_idle"),
+    ("3f", "propulsion_position"), ("f", "propulsion_MaxRotate propulsion_Angle"),
+    ("3f", "turbo_position"), ("f", "turbo_MaxRotate turbo_Angle"),
+    ("I", "flags"),
+    ("3f", "propulsion_fakePosition turbo_fakePosition rudder_position"), ("f", "rudder_width rudder_MaxRotate"),
+    ("3f", "rudder_fakePosition"), ("f", "rudder_height stabilityCorrection"),
+    ("i", "turbo_duration"),
+    ("f", "power_MaxSoundPitchRatio turbo_SoundPitch"),
+    ("f", "wakeHalfWidth wakeMinDistance wakeLength wakeShipInWaterOffset wakePositionOffset"),
+    ("I", "wakeLifeTime bot_flags"),
+    ("f", "bot_Turn_Target bot_Turn_TargetToleranceAngle bot_Turn_MinTargetAngle"),
+    ("f", "bot_Turn_Max bot_Turn_Opposite bot_Turn_MaxRotationSpeed"),
+    ("f", "bot_Power_Max bot_Power_Min bot_Power_LowPowerTurnAngle bot_Power_InAir"),
+    ("f", "bot_Turbo_TargetToleranceAngle bot_Turbo_MinDistance bot_Turbo_MaxAngle"),
+    ("f", "bot_Turbo_CollisionDistance bot_Turbo_CollisionAngle"),
+    ("f", "bot_Anticipation autoPilotThrottle power_MinSoundPitchRatio power_SoundVolume"),
+)
 FX = 16  # kShader_FXOffset: shading >= 16 has no 3D geometry
 PARTICLE = 18
 
@@ -50,6 +75,16 @@ def pstr(b, p):
 
 def fourcc(b):
     return b.decode("latin-1")
+
+
+def physics(b):
+    """The fields of a 'shpp' as <field>=<value>, separated by spaces."""
+    out, p = [], 0
+    for form, names in PHYSICS:
+        for name in names.split():
+            out.append(name + "=" + ",".join("%.9g" % v for v in struct.unpack_from(">" + form, b, p)))
+            p += struct.calcsize(">" + form)
+    return " ".join(out)
 
 
 def var_size(key, pay, owner):
@@ -152,6 +187,8 @@ def dump(path, rel):
         elif tag == "cptx":
             w, h = struct.unpack_from(">HH", pay, 8)
             records.append("cptx %s %s %d %d" % (rel, fourcc(pay[0:4]), w, h))
+        elif key == "data/shpp":
+            records.append("physics %s %s" % (rel, physics(pay)))
 
     out += ["count %s %s %d" % (rel, k, counts[k]) for k in sorted(counts)]
     return out + records + fails, len(fails)
