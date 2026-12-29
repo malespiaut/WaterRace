@@ -222,6 +222,14 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   set_tests_properties(race PROPERTIES TIMEOUT 1200 PROCESSORS 6)
   set_tests_properties(references-race PROPERTIES TIMEOUT 3000 RUN_SERIAL TRUE)
 
+  # The keyboard in the race (#77). test-race-keys has six ships and a location with cameras.
+  add_executable(test-race-keys "${BOOT_SOURCE}" port/test-race-keys.cpp)
+  target_link_libraries(test-race-keys PRIVATE WaterRaceGame)
+  target_link_options(test-race-keys PRIVATE -Wl,--wrap=_Z8Game_Newv)
+  waterrace_add_test(NAME race-keys COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race-keys.py $<TARGET_FILE:WaterRace>
+           $<TARGET_FILE:test-race-keys> PENDING)
+  set_tests_properties(race-keys PROPERTIES TIMEOUT 1200 PROCESSORS 6)
+
   # Physics parameters of the ships (#109): the game's after World_InstallShip against tools/metadump.py, and damaged ones
   add_executable(test-ship-physics "${BOOT_SOURCE}" port/test-ship-physics.cpp)
   target_link_libraries(test-ship-physics PRIVATE WaterRaceGame)
