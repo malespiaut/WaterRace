@@ -173,6 +173,7 @@ void Sound_PlaySFxHandle(Handle sound);
 OSErr AudioCD_PlayAudioTrack_Wrapper(FSSpec* file);
 
 //File: Port Screen.cp
+void Boot_GetWindowSize(int* width, int* height);
 void Boot_BeginFrame();
 void Boot_PresentFrame();
 void Port_PollEvents();

@@ -305,6 +305,7 @@ with a rotating ship preview. Each frame:
 *Status:* `Boot_PresentFrame` (Port Screen.cp) is the only way to the window (#87). It keeps each frame in a texture, before the
 fade, and the next frame starts from it, with what the port drew since on top. `QARenderEnd`, the fades and
 `Port_PollEvents` (`Button`, `GetMouse`, `GetKeys`, `OSEventAvail` and the loops that wait) call it. It pumps the events too.
+A race takes the size of the window when it starts (`Game_SetUpScreen`), also as the render size of the preferences, which places the HUD (#76).
 
 Gamma fades (`Fade1ToBlack`, `Fade1ToColor`) become a full-screen colour quad with animated alpha.
 `InfinityRendering_MaxFPS` busy-waits on `Microseconds`; replace it with vsync and `SDL_DelayNS`.
@@ -320,6 +321,7 @@ window needs a larger one), which keeps the 4:3 vertical FOV. Only full-window c
 `ISpRoutines.cp` (InputSprocket needs, elements and events) plus `GetKeys`/`Button`/`GetMouse`.
 `Port Events.cp` replaces Pomme's `GetKeys`/`Button`/`GetMouse`: one pump (`Port_PumpEvents`) keeps the key and mouse state from the SDL events, so pushed events count too, and `Port_GetMouse` maps the window back to the 640×480 interface. Rewrite `ISpRoutines.cp` against SDL3
 keyboard and `SDL_Gamepad`, keeping its public functions (`InputSprocket_GetShipInput`, …).
+*Status:* a race runs with neutral input until #77: `InputSprocket_Init` is not called, and without it these functions do nothing.
 
 ### 6.5 2D code that assumes 16-bit pixels
 
@@ -399,6 +401,7 @@ size checks passing, and its counts, bounding boxes and texture sizes match a du
 **P5: Race (2 wks).** Terrain and sprites on the GL layer, sound on Pomme's mixer (§6.6), the HUD,
 32-bit fixes (§6.5), input (§6.4). Remove the screen-switching code. *Done when:* a Practice race
 starts, renders, plays sound and takes keyboard and gamepad input.
+*P5 status:* a Practice race starts and renders in the whole window, without sound or input (#76).
 
 **P6: Menus and saves (1.5 wks).** In-game screens replace the dialogs (§6.2). Preferences,
 pilot and replay files get explicit formats (§5.2). Music plays from `Music/*.mp3`.
@@ -425,6 +428,7 @@ licence), README. Add-Ons (`.sit`) can come later, if they use the same MetaFile
   - See what the game draws now: `python3 port/test-screens.py --save DIR build/debug/WaterRace build/debug/test-flythrough` writes the pictures to `DIR`.
   - Update, after a change that is meant to change a picture: the same command with `--save port/references`. It still reports the old references that did not match; run it again to see it pass. Before you commit, look at each changed image next to `User Manuals/*.pdf` and the trailers: a reference must show what the original game shows.
   - The Browser (#75) has its own tests, ctest `browser` and `references-browser`. Its references are `browser-*.png`; update them with `python3 port/test-browser.py --narrow --save port/references build/debug/WaterRace`.
+  - The Practice race (#76) has ctest `race`, `race-physics` and `references-race`. Its references are `race-*.png`; update them with `python3 port/test-race.py --narrow --save port/references build/debug/test-race`.
   - A new reference is a line in the `*_REFERENCES` tables of `test-screens.py`. ctest `references` then checks that it fails for red and blue swapped, a picture moved by 5% and a missing texture, and passes on another rasterizer. It takes several minutes.
 - Build and test with the `sanitize` preset (ASan and UBSan): `cmake --preset sanitize && cmake --build --preset sanitize && ctest --preset sanitize`. `debug` and `release` work the same way. Mis-sized reads show up as out-of-bounds accesses.
 - `tools/test_hfs2adf.py` checks the disc extraction.

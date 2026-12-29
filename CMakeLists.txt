@@ -214,11 +214,11 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   target_link_options(test-race PRIVATE ${RACE_WRAPS})
   target_link_options(test-fault-race PRIVATE ${RACE_WRAPS})
   waterrace_add_test(NAME race COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race.py $<TARGET_FILE:test-race>
-           $<TARGET_FILE:WaterRace> PENDING)
+           $<TARGET_FILE:WaterRace>)
   waterrace_add_test(NAME race-physics COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race.py --physics
            $<TARGET_FILE:test-race-physics>)
   waterrace_add_test(NAME references-race COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-references.py --race
-           ${CMAKE_SOURCE_DIR} $<TARGET_FILE:test-fault-race> PENDING)
+           ${CMAKE_SOURCE_DIR} $<TARGET_FILE:test-fault-race>)
   set_tests_properties(race PROPERTIES TIMEOUT 1200 PROCESSORS 6)
   set_tests_properties(references-race PROPERTIES TIMEOUT 3000 RUN_SERIAL TRUE)
 
