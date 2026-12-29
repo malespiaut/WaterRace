@@ -188,7 +188,7 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   set_tests_properties(references PROPERTIES TIMEOUT 3000 RUN_SERIAL TRUE)
 
   # Whole letters on the New Pilot and character screens, and biographies that stay in their panel (#94)
-  waterrace_add_test(NAME text-screens COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-text.py screens $<TARGET_FILE:WaterRace> PENDING)
+  waterrace_add_test(NAME text-screens COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-text.py screens $<TARGET_FILE:WaterRace>)
   set_tests_properties(text-screens PROPERTIES TIMEOUT 900 PROCESSORS 2)
 
   # Boot.cp split by purpose, without the debug hooks that the test driver replaces (#88)
