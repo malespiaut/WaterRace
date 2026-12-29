@@ -29,16 +29,23 @@ import os
 import shutil
 import signal
 import subprocess
+import threading
 from pathlib import Path
 
 Result = collections.namedtuple("Result", "code killed log snapshots state")
+
+
+# Tests play several games at once. A process started while another thread writes a copy of the game holds that file open
+# for a moment, and Linux refuses to run the copy: "Text file busy".
+starting = threading.Lock()
 
 
 def copy_game(game, folder):
 	"""Copies the game to FOLDER, with links to its data but no saved pilot, which would change the menus. Returns the copy."""
 	game, folder = Path(game).resolve(), Path(folder)
 	(folder / "WaterRace Data").mkdir(parents=True)
-	shutil.copy(game, folder)
+	with starting:
+		shutil.copy(game, folder)
 	for path in [*game.parent.glob("*.rsrc"), *(game.parent / "WaterRace Data").iterdir()]:
 		if path.name not in ("Pilots", "Add ons"):
 			(folder / path.relative_to(game.parent)).symlink_to(path)
@@ -56,8 +63,9 @@ def play(game, script, folder, timeout=400, started=None, **variables):
 	env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", LIBGL_ALWAYS_SOFTWARE="1",
 		XDG_CONFIG_HOME=str(config), XDG_DATA_HOME=str(config), **variables)
 	with open(folder / "log", "wb") as out:
-		process = subprocess.Popen([os.path.abspath(game), "--test-script", "script"], cwd=folder, env=env,
-			stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT)
+		with starting:
+			process = subprocess.Popen([os.path.abspath(game), "--test-script", "script"], cwd=folder, env=env,
+				stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT)
 		try:
 			if started:
 				started(process)
