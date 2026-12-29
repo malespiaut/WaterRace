@@ -31,6 +31,7 @@
 #define			kZoomFactor			3
 #define			kSpace				1
 #define			kSysFontSize		12		// Pomme's SysFont (Chicago-like) is drawn at 12 points
+#define			kCharSpacing		1		// narrower than SysFont's own 2: the texts were broken into lines for Charcoal
 
 enum {kLeft, kCentered, kRight};
 
@@ -88,10 +89,10 @@ static long Font_DrawText(const unsigned char* text, long length, long left, lon
 		for(x = std::max(glyphLeft, 0L); x < std::min(glyphLeft + Pomme::SysFont::widthBits * zoomedSize / kSysFontSize, bufferWidth); ++x)
 		if(glyph.bits[(y - top) * kSysFontSize / zoomedSize] & (1 << ((x - glyphLeft) * kSysFontSize / zoomedSize)))
 		fontBuffer[y * bufferWidth + x] = 0xFF;
-		pen += glyph.width + Pomme::SysFont::charSpacing;
+		pen += glyph.width + kCharSpacing;
 	}
 
-	return length ? (pen - Pomme::SysFont::charSpacing) * zoomedSize / kSysFontSize : 0;
+	return length ? (pen - kCharSpacing) * zoomedSize / kSysFontSize : 0;
 }
 
 void TextEngine_Settings_Text(short fontNum, short fontSize, Style fontStyle)
