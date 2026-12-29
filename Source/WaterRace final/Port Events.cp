@@ -39,7 +39,7 @@ static Boolean			gKeyDown[SDL_SCANCODE_COUNT],
 						gMousePressed = false;	// a press that Button has not returned yet
 static float			gMouseX = 0,
 						gMouseY = 0;
-static std::deque<SDL_KeyboardEvent>	gKeyPresses;	// the ones that OSEventAvail has not returned yet
+static std::deque<SDL_KeyboardEvent>	gKeyPresses;	// the ones that Port_GetKeyPress has not returned yet
 
 //ROUTINES:
 
@@ -155,6 +155,22 @@ Boolean Port_Button()
 	return down;
 }
 
+// By the place of the key on the keyboard, whatever character it types.
+Boolean Port_IsKeyDown(SDL_Scancode scancode)
+{
+	return gKeyDown[scancode];
+}
+
+// Takes the oldest key press. Returns false if there is none.
+Boolean Port_GetKeyPress(SDL_KeyboardEvent* key)
+{
+	if(gKeyPresses.empty())
+	return false;
+	*key = gKeyPresses.front();
+	gKeyPresses.pop_front();
+	return true;
+}
+
 // Mac virtual key code of the keys the menus test (Keys.h); the event's keyCode byte.
 static UInt32 Port_MacKeyCode(SDL_Scancode scancode)
 {
@@ -198,10 +214,8 @@ Boolean OSEventAvail(SInt16 mask, EventRecord* theEvent)
 	SDL_KeyboardEvent	key;
 
 	Port_PollEvents();
-	if(gKeyPresses.empty())
+	if(!Port_GetKeyPress(&key))
 	return false;
-	key = gKeyPresses.front();
-	gKeyPresses.pop_front();
 
 	theEvent->what = key.repeat ? autoKey : keyDown;
 	theEvent->message = (key.key & charCodeMask) | (Port_MacKeyCode(key.scancode) << 8);

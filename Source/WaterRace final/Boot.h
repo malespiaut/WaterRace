@@ -32,3 +32,5 @@ extern SDL_Window*		gSDLWindow;
 Uint64 Port_GetTicksNS();
 void Port_DelayNS(Uint64 duration);
 void Port_PumpEvents();
+Boolean Port_IsKeyDown(SDL_Scancode scancode);
+Boolean Port_GetKeyPress(SDL_KeyboardEvent* key);
