@@ -197,9 +197,9 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   target_link_libraries(test-browser-practice PRIVATE WaterRaceGame)
   target_link_options(test-browser-practice PRIVATE -Wl,--wrap=_Z8Game_Newv)
   waterrace_add_test(NAME browser COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-browser.py $<TARGET_FILE:WaterRace>
-           $<TARGET_FILE:test-browser-practice> PENDING)
+           $<TARGET_FILE:test-browser-practice>)
   waterrace_add_test(NAME references-browser COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-references.py --browser
-           ${CMAKE_SOURCE_DIR} $<TARGET_FILE:test-fault> PENDING)
+           ${CMAKE_SOURCE_DIR} $<TARGET_FILE:test-fault>)
   set_tests_properties(browser PROPERTIES TIMEOUT 900 PROCESSORS 6)
   set_tests_properties(references-browser PROPERTIES TIMEOUT 3000 RUN_SERIAL TRUE)
 
