@@ -108,6 +108,10 @@ void Port_PumpEvents()
 		gKeyDown[event.key.scancode] = event.key.down;
 		break;
 
+		case SDL_EVENT_WINDOW_FOCUS_LOST:	// another window gets the events of the keys that are down
+		memset(gKeyDown, 0, sizeof(gKeyDown));
+		break;
+
 		case SDL_EVENT_MOUSE_MOTION:
 		gMouseX = event.motion.x;
 		gMouseY = event.motion.y;
