@@ -191,6 +191,13 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
            $<TARGET_FILE:test-fault> $<TARGET_FILE:test-fault-flythrough>)
   set_tests_properties(references PROPERTIES TIMEOUT 3000 RUN_SERIAL TRUE)
 
+  # Physics parameters of the ships (#109): the game's after World_InstallShip against tools/metadump.py, and damaged ones
+  add_executable(test-ship-physics "${BOOT_SOURCE}" port/test-ship-physics.cpp)
+  target_link_libraries(test-ship-physics PRIVATE WaterRaceGame)
+  waterrace_add_test(NAME ship-physics COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-ship-physics.py
+           $<TARGET_FILE:test-ship-physics> ${CMAKE_SOURCE_DIR} PENDING)
+  set_tests_properties(ship-physics PROPERTIES TIMEOUT 900)
+
   # Whole letters on the New Pilot and character screens, and biographies that stay in their panel (#94)
   waterrace_add_test(NAME text-screens COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-text.py screens $<TARGET_FILE:WaterRace>)
   set_tests_properties(text-screens PROPERTIES TIMEOUT 900 PROCESSORS 2)
