@@ -74,6 +74,23 @@ void Port_DrawPicture(PicHandle myPicture, const Rect* dstRect)
 	DamagePortRegion(dstRect);
 }
 
+// A Picture followed by its ARGB32 pixels (A,R,G,B in memory), which the caller fills. Freed by DisposeHandle.
+// Returns nil if picFrame cannot hold the size.
+PicHandle Port_NewPicture(int width, int height)
+{
+	PicHandle		thePic;
+
+	if(width <= 0 || width > 32767 || height <= 0 || height > 32767)
+	return nil;
+
+	thePic = (PicHandle) NewHandle(sizeof(Picture) + (size_t) width * height * 4);
+	(**thePic).picSize = -1;
+	SetRect(&(**thePic).picFrame, 0, 0, width, height);
+	(**thePic).__pomme_pixelsARGB32 = (Ptr) *thePic + sizeof(Picture);
+
+	return thePic;
+}
+
 // Pomme's GetPictureFromStream for a PICT held in memory (no 512-byte file header).
 PicHandle Port_NewPictureFromPICT(Ptr data, long size)
 {
@@ -89,10 +106,9 @@ PicHandle Port_NewPictureFromPICT(Ptr data, long size)
 		return nil;
 	}
 
-	thePic = (PicHandle) NewHandle(sizeof(Picture) + pixmap.data.size());
-	(**thePic).picSize = -1;
-	SetRect(&(**thePic).picFrame, 0, 0, pixmap.width, pixmap.height);
-	(**thePic).__pomme_pixelsARGB32 = (Ptr) *thePic + sizeof(Picture);
+	thePic = Port_NewPicture(pixmap.width, pixmap.height);
+	if(thePic == nil)
+	return nil;
 	BlockMove(pixmap.data.data(), (**thePic).__pomme_pixelsARGB32, pixmap.data.size());
 
 	return thePic;
