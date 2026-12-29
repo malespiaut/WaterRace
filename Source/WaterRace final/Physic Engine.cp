@@ -981,7 +981,7 @@ void Physic_UpdateShip(ExtendedShipPtr ship, unsigned long time)
 					dynamics->motorPower = params->power_idle;
 					
 					//Play sound
-					if((shipSpeed > kCollisionMinSpeedSound) && (time >= dynamics->collisionSoundTime)) {
+					if((shipSpeed > kCollisionMinSpeedSound) && (time >= dynamics->collisionSoundTime) && (gameFXSounds[kGameFX_Collision] != nil)) {
 						InfinityAudio_InstallSound_AmbientFX(kCreatorType, (ExtSoundHeaderPtr) *gameFXSounds[kGameFX_Collision], nil, &ship->megaObject.object.pos.w, kFXMinDistance, kFXMaxDistance, (shipSpeed - kCollisionMinSpeedSound) / kCollisionMaxSpeedSound, kInfinityAudio_NormalPitch, nil);
 						dynamics->collisionSoundTime = worldState->frameTime;
 					}
@@ -1039,7 +1039,7 @@ void Physic_UpdateShip(ExtendedShipPtr ship, unsigned long time)
 					dynamics->motorPower = params->power_idle;
 					
 					//Play sound
-					if((shipSpeed > kCollisionMinSpeedSound) && (time >= dynamics->collisionSoundTime)) {
+					if((shipSpeed > kCollisionMinSpeedSound) && (time >= dynamics->collisionSoundTime) && (gameFXSounds[kGameFX_Collision] != nil)) {
 						InfinityAudio_InstallSound_AmbientFX(kCreatorType, (ExtSoundHeaderPtr) *gameFXSounds[kGameFX_Collision], nil, &ship->megaObject.object.pos.w, kFXMinDistance, kFXMaxDistance, (shipSpeed - kCollisionMinSpeedSound) / kCollisionMaxSpeedSound, kInfinityAudio_NormalPitch, nil);
 						dynamics->collisionSoundTime = worldState->frameTime;
 					}
@@ -1104,7 +1104,7 @@ void Physic_UpdateShip(ExtendedShipPtr ship, unsigned long time)
 					dynamics->motorPower = params->power_idle;
 					
 					//Play sound
-					if((shipSpeed > kCollisionMinSpeedSound) && (time >= dynamics->collisionSoundTime)) {
+					if((shipSpeed > kCollisionMinSpeedSound) && (time >= dynamics->collisionSoundTime) && (gameFXSounds[kGameFX_Collision] != nil)) {
 						InfinityAudio_InstallSound_AmbientFX(kCreatorType, (ExtSoundHeaderPtr) *gameFXSounds[kGameFX_Collision], nil, &ship->megaObject.object.pos.w, kFXMinDistance, kFXMaxDistance, (shipSpeed - kCollisionMinSpeedSound) / kCollisionMaxSpeedSound, kInfinityAudio_NormalPitch, nil);
 						dynamics->collisionSoundTime = worldState->frameTime;
 					}
@@ -1217,7 +1217,7 @@ void Physic_UpdateShip(ExtendedShipPtr ship, unsigned long time)
 #endif
 				
 				//Play sound
-				if((-value > kCollisionMinSpeedSound) && (time >= dynamics->collisionSoundTime)) {
+				if((-value > kCollisionMinSpeedSound) && (time >= dynamics->collisionSoundTime) && (gameFXSounds[kGameFX_Collision] != nil)) {
 					InfinityAudio_InstallSound_AmbientFX(kCreatorType, (ExtSoundHeaderPtr) *gameFXSounds[kGameFX_Collision], nil, &ship->megaObject.object.pos.w, kFXMinDistance, kFXMaxDistance, (-value - kCollisionMinSpeedSound) / kCollisionMaxSpeedSound, kInfinityAudio_NormalPitch, nil);
 					dynamics->collisionSoundTime = worldState->frameTime;
 				}
@@ -1244,7 +1244,7 @@ void Physic_UpdateShip(ExtendedShipPtr ship, unsigned long time)
 			*shipMatrix = backUpMatrix;
 			
 			//Play sound
-			if((shipSpeed > kCollisionMinSpeedSound) && (time >= dynamics->collisionSoundTime)) {
+			if((shipSpeed > kCollisionMinSpeedSound) && (time >= dynamics->collisionSoundTime) && (gameFXSounds[kGameFX_Collision] != nil)) {
 				InfinityAudio_InstallSound_AmbientFX(kCreatorType, (ExtSoundHeaderPtr) *gameFXSounds[kGameFX_Collision], nil, &ship->megaObject.object.pos.w, kFXMinDistance, kFXMaxDistance, (shipSpeed - kCollisionMinSpeedSound) / kCollisionMaxSpeedSound, kInfinityAudio_NormalPitch, nil);
 				dynamics->collisionSoundTime = worldState->frameTime;
 			}
@@ -1419,7 +1419,7 @@ void Physic_UpdateShip_Network(ExtendedShipPtr ship, unsigned long time)
 					dynamics->motorPower = params->power_idle;
 					
 					//Play sound
-					if((shipSpeed > kCollisionMinSpeedSound) && (time >= dynamics->collisionSoundTime)) {
+					if((shipSpeed > kCollisionMinSpeedSound) && (time >= dynamics->collisionSoundTime) && (gameFXSounds[kGameFX_Collision] != nil)) {
 						InfinityAudio_InstallSound_AmbientFX(kCreatorType, (ExtSoundHeaderPtr) *gameFXSounds[kGameFX_Collision], nil, &ship->megaObject.object.pos.w, kFXMinDistance, kFXMaxDistance, (shipSpeed - kCollisionMinSpeedSound) / kCollisionMaxSpeedSound, kInfinityAudio_NormalPitch, nil);
 						dynamics->collisionSoundTime = worldState->frameTime;
 					}
@@ -1460,7 +1460,7 @@ void Physic_UpdateShip_Network(ExtendedShipPtr ship, unsigned long time)
 				}
 #endif
 				//Play sound
-				if((-value > kCollisionMinSpeedSound) && (time >= dynamics->collisionSoundTime)) {
+				if((-value > kCollisionMinSpeedSound) && (time >= dynamics->collisionSoundTime) && (gameFXSounds[kGameFX_Collision] != nil)) {
 					InfinityAudio_InstallSound_AmbientFX(kCreatorType, (ExtSoundHeaderPtr) *gameFXSounds[kGameFX_Collision], nil, &ship->megaObject.object.pos.w, kFXMinDistance, kFXMaxDistance, (-value - kCollisionMinSpeedSound) / kCollisionMaxSpeedSound, kInfinityAudio_NormalPitch, nil);
 					dynamics->collisionSoundTime = worldState->frameTime;
 				}
@@ -1491,7 +1491,7 @@ void Physic_UpdateShip_Network(ExtendedShipPtr ship, unsigned long time)
 			*shipMatrix = backUpMatrix;
 			
 			//Play sound
-			if((shipSpeed > kCollisionMinSpeedSound) && (time >= dynamics->collisionSoundTime)) {
+			if((shipSpeed > kCollisionMinSpeedSound) && (time >= dynamics->collisionSoundTime) && (gameFXSounds[kGameFX_Collision] != nil)) {
 				InfinityAudio_InstallSound_AmbientFX(kCreatorType, (ExtSoundHeaderPtr) *gameFXSounds[kGameFX_Collision], nil, &ship->megaObject.object.pos.w, kFXMinDistance, kFXMaxDistance, (shipSpeed - kCollisionMinSpeedSound) / kCollisionMaxSpeedSound, kInfinityAudio_NormalPitch, nil);
 				dynamics->collisionSoundTime = worldState->frameTime;
 			}

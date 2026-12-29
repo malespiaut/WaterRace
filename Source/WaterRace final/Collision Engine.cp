@@ -80,19 +80,19 @@ void Check_BonusCollision_Local(ExtendedShipPtr ship, MatrixPtr inverseShipMatri
 				
 				case kItem_Bonus:
 				ship->player->score += parent->itemValue;
-				if(cameraTargetShip == localShip)
+				if((cameraTargetShip == localShip) && (gameFXSounds[kGameFX_Bonus] != nil))
 				InfinityAudio_InstallSound_FX(kCreatorType, (ExtSoundHeaderPtr) *gameFXSounds[kGameFX_Bonus], kFXVolume, kInfinityAudio_CenteredPanoramic, kInfinityAudio_NormalPitch, nil);
 				break;
 				
 				case kItem_Turbo:
 				ship->player->turboCount += 1;
-				if(cameraTargetShip == localShip)
+				if((cameraTargetShip == localShip) && (gameFXSounds[kGameFX_Turbo] != nil))
 				InfinityAudio_InstallSound_FX(kCreatorType, (ExtSoundHeaderPtr) *gameFXSounds[kGameFX_Turbo], kFXVolume, kInfinityAudio_CenteredPanoramic, kInfinityAudio_NormalPitch, nil);
 				break;
 				
 				case kItem_Joker:
 				ship->player->hasJoker = true;
-				if(cameraTargetShip == localShip)
+				if((cameraTargetShip == localShip) && (gameFXSounds[kGameFX_Joker] != nil))
 				InfinityAudio_InstallSound_FX(kCreatorType, (ExtSoundHeaderPtr) *gameFXSounds[kGameFX_Joker], kFXVolume, kInfinityAudio_CenteredPanoramic, kInfinityAudio_NormalPitch, nil);
 				break;
 				
@@ -145,7 +145,7 @@ void Check_BonusCollision_Bot(ExtendedShipPtr ship, MatrixPtr inverseShipMatrix)
 			&& (bonusPos.y + bonusObject->sphereRadius > shipObject->boundingBox[0].y) && (bonusPos.y - bonusObject->sphereRadius < shipObject->boundingBox[4].y)
 			&& (bonusPos.z /*+ bonusObject->sphereRadius*/ > shipObject->boundingBox[0].z) && (bonusPos.z /*- bonusObject->sphereRadius*/ < shipObject->boundingBox[2].z)) {
 			
-			if(cameraTargetShip == ship)
+			if((cameraTargetShip == ship) && (gameFXSounds[kGameFX_Turbo] != nil))
 			InfinityAudio_InstallSound_FX(kCreatorType, (ExtSoundHeaderPtr) *gameFXSounds[kGameFX_Turbo], kFXVolume, kInfinityAudio_CenteredPanoramic, kInfinityAudio_NormalPitch, nil);
 			
 			//Add turbo
