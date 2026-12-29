@@ -205,8 +205,8 @@ static OSErr Display_Locations(PilotPtr pilot, DataSetPtr dataSet)
 		daPic = dataSet->terrainList[i].disablePreview;
 		imageRect.left = theRect.left + kImageOffset_X;
 		imageRect.top = theRect.top + kImageOffset_X;
-		imageRect.right = theRect.left + kImageOffset_Y + (**daPic).picFrame.right - (**daPic).picFrame.left;
-		imageRect.bottom = theRect.top + kImageOffset_Y + (**daPic).picFrame.bottom - (**daPic).picFrame.top;
+		imageRect.right = theRect.right - kImageOffset_X; //Linux port: a preview file of any size fills the frame
+		imageRect.bottom = theRect.bottom - kImageOffset_Y;
 		DrawPicture(daPic, &imageRect);
 		
 		if(Pilot_GetRaceOnLocation(pilot, dataSet->terrainList[i].ID) != nil) {
@@ -241,8 +241,8 @@ static OSErr Display_Locations(PilotPtr pilot, DataSetPtr dataSet)
 		daPic = leahTerrainData.disablePreview;
 		imageRect.left = theRect.left + kImageOffset_X;
 		imageRect.top = theRect.top + kImageOffset_X;
-		imageRect.right = theRect.left + kImageOffset_Y + (**daPic).picFrame.right - (**daPic).picFrame.left;
-		imageRect.bottom = theRect.top + kImageOffset_Y + (**daPic).picFrame.bottom - (**daPic).picFrame.top;
+		imageRect.right = theRect.right - kImageOffset_X; //Linux port: a preview file of any size fills the frame
+		imageRect.bottom = theRect.bottom - kImageOffset_Y;
 		DrawPicture(daPic, &imageRect);
 		
 		if(Pilot_GetRaceOnLocation(pilot, leahTerrainData.ID) != nil) {
@@ -470,8 +470,8 @@ static OSErr Display_Ships(PilotPtr pilot, DataSetPtr dataSet)
 		daPic = dataSet->shipList[i].disablePreview;
 		imageRect.left = theRect.left + kImageOffset_X;
 		imageRect.top = theRect.top + kImageOffset_X;
-		imageRect.right = theRect.left + kImageOffset_Y + (**daPic).picFrame.right - (**daPic).picFrame.left;
-		imageRect.bottom = theRect.top + kImageOffset_Y + (**daPic).picFrame.bottom - (**daPic).picFrame.top;
+		imageRect.right = theRect.right - kImageOffset_X; //Linux port: a preview file of any size fills the frame
+		imageRect.bottom = theRect.bottom - kImageOffset_Y;
 		DrawPicture(daPic, &imageRect);
 		
 		theRect.left += kLocation_SpaceX;
@@ -496,8 +496,8 @@ static OSErr Display_Ships(PilotPtr pilot, DataSetPtr dataSet)
 		daPic = leahShipData.disablePreview;
 		imageRect.left = theRect.left + kImageOffset_X;
 		imageRect.top = theRect.top + kImageOffset_X;
-		imageRect.right = theRect.left + kImageOffset_Y + (**daPic).picFrame.right - (**daPic).picFrame.left;
-		imageRect.bottom = theRect.top + kImageOffset_Y + (**daPic).picFrame.bottom - (**daPic).picFrame.top;
+		imageRect.right = theRect.right - kImageOffset_X; //Linux port: a preview file of any size fills the frame
+		imageRect.bottom = theRect.bottom - kImageOffset_Y;
 		DrawPicture(daPic, &imageRect);
 	}
 #endif
