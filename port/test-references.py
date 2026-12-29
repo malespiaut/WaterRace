@@ -2,6 +2,7 @@
 """Acceptance test of the reference images of the screens (#91). In a build with WATERRACE_TESTING.
 
 Usage: test-references.py SOURCE_DIR FAULT_GAME FAULT_FLYTHROUGH     (the games: test-gl-fault.cpp)
+       test-references.py --browser SOURCE_DIR FAULT_GAME            (the references of test-browser.py, #75)
 
 test-screens.py compares what the game draws with port/references/*.png. This test runs it with games that draw a wrong picture
 on purpose, and reads what it says. What it relies on:
@@ -33,7 +34,12 @@ SCREENS = {"logo": 1, "intro": 2, "menu": 1, "new-pilot": 1, "character": 2, "fl
 TEXTURES = [f"texture {n}" for n in range(4)]
 VISIBLE = 0.02  # a fault that changes this part of the picture must be found
 
-source, game, flythrough = (Path(arg).resolve() for arg in sys.argv[1:])
+browser = sys.argv[1] == "--browser"
+source, *games = (Path(arg).resolve() for arg in sys.argv[1 + browser:])
+script = "test-browser.py" if browser else "test-screens.py"
+if browser:
+	SCREENS = {"browser": 4}
+	TEXTURES = TEXTURES[:3]  # no picture of the Browser has a visible fourth one
 references = source / "port/references"
 failures = 0
 
@@ -50,9 +56,9 @@ def check(ok, message, output=""):
 
 
 def run(name, save=True, **variables):
-	"""Runs test-screens.py. Returns the exit code, the references that did not match and the output."""
-	command = [sys.executable, str(source / "port/test-screens.py"), "--narrow",
-		*(["--save", str(scratch / name)] if save else []), str(game), str(flythrough)]
+	"""Runs the script. Returns the exit code, the references that did not match and the output."""
+	command = [sys.executable, str(source / "port" / script), "--narrow",
+		*(["--save", str(scratch / name)] if save else []), *map(str, games)]
 	(scratch / name).mkdir()
 	env = {key: value for key, value in os.environ.items() if key not in ("TEST_GL_FAULT", "GALLIUM_DRIVER")}
 	try:
@@ -71,7 +77,7 @@ def changed(a, b):
 
 
 def check_files():
-	names = {path.name for path in references.glob("*.png")}
+	names = {path.name for path in references.glob("*.png") if path.name.startswith("browser-") == browser}
 	for screen, least in SCREENS.items():
 		found = [name for name in names if name.startswith(screen)]
 		check(len(found) >= least, f"port/references: {len(found)} reference(s) of the screen {screen}, expected at least {least}")
@@ -98,7 +104,7 @@ def check_good(name, result, names):
 def check_fault(fault, result, names):
 	"""Returns the references whose picture the fault changes visibly."""
 	code, wrong, output = result
-	check(code == 1, f"{fault}: test-screens.py gives {code}, expected 1", output)
+	check(code == 1, f"{fault}: {script} gives {code}, expected 1", output)
 	if fault in ("swap", "move"):
 		check(wrong == names, f"{fault}: these references still match: {sorted(names - wrong)}", output)
 		return set()
