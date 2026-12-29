@@ -22,14 +22,11 @@
 #ifndef __SCREEN_CAPTURE__
 #define __SCREEN_CAPTURE__
 
-//CONSTANTES:
-
-#define				kScreenShot_Type		'PICT'
-#define				kScreenShot_Creator		'ttxt'
+#include			<SDL3/SDL.h>
 
 //ROUTINES:
 
-PicHandle Capture_VRAM(GDHandle device, Rect* copyRect, Rect* finalRect);
-OSErr Capture_WritePICTFile(PicHandle pic, FSSpec* destFile);
+SDL_Surface* Capture_VRAM();
+OSErr Capture_WriteFile(SDL_Surface* pic, const char* path);
 
 #endif

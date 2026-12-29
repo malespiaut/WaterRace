@@ -330,6 +330,7 @@ keyboard and `SDL_Gamepad`, keeping its public functions (`InputSprocket_GetShip
 `Screen Capture.cp` write pixels directly. Move them to 32-bit.
 *Status:* `Text Engine.cp` draws on 32-bit ARGB in a 32-bit colour (`TextEngine_Color32`), with Pomme's
 Chicago-like SysFont scaled to each `FtDf` size in place of Charcoal (#64).
+`Screen Capture.cp` reads the last frame back from GL, and `Take_ScreenShot` writes it to "WR Screenshot N.bmp" in the game's folder (#77).
 
 ### 6.6 Audio
 
