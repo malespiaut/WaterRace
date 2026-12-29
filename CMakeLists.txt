@@ -153,8 +153,9 @@ waterrace_add_test(NAME previews COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DI
 # Practice Zone load test (#45): Terrain, TerrainMesh, SeaMesh, View and the texture lists read from the big-endian layout
 waterrace_add_test(NAME terrain COMMAND test-terrain)
 
-# P4 data check (#70): every MetaFile through the game's loaders, dump diffed against tools/metadump.py
-waterrace_add_test(NAME datacheck COMMAND sh -c "\"$1\" tools/metadump.py 'WaterRace Data' > \"$3/metadump.txt\" && \"$2\" > \"$3/datacheck.txt\" && diff \"$3/metadump.txt\" \"$3/datacheck.txt\""
+# P4 data check (#70): every MetaFile through the game's loaders, dump diffed against tools/metadump.py.
+# Not its physics lines: the ship-physics test compares them. LC_ALL=C: the names are raw Mac bytes.
+waterrace_add_test(NAME datacheck COMMAND sh -c "\"$1\" tools/metadump.py 'WaterRace Data' > \"$3/metadump.txt\" && \"$2\" > \"$3/datacheck.txt\" && LC_ALL=C sed '/^physics /d' \"$3/metadump.txt\" | diff - \"$3/datacheck.txt\""
          sh ${Python3_EXECUTABLE} $<TARGET_FILE:test-datacheck> ${CMAKE_CURRENT_BINARY_DIR} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
 # The build itself (#84): presets, registered tests, waterrace_add_test(). Builds the game once per preset.
