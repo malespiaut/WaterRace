@@ -121,7 +121,7 @@ function(waterrace_add_test)
   endif()
 endfunction()
 
-foreach(test IN ITEMS texture-loader textures ogl-support metafile text-engine terrain datacheck player fx bitmap text-lines)
+foreach(test IN ITEMS texture-loader textures ogl-support metafile text-engine terrain datacheck player fx bitmap text-lines previews)
   add_executable(test-${test} port/test-${test}.cpp)
   target_compile_definitions(test-${test} PRIVATE "WATERRACE_ROOT=\"${CMAKE_SOURCE_DIR}\""
                              "WATERRACE_TEXTURES_DIR=\"${CMAKE_SOURCE_DIR}/WaterRace Data/Textures\"")
@@ -145,6 +145,10 @@ waterrace_add_test(NAME text-engine COMMAND test-text-engine)
 
 # Whole letters in every font definition of the game (#94), compared with the bitmaps of Pomme's font
 waterrace_add_test(NAME text-lines COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-text.py lines $<TARGET_FILE:test-text-lines>)
+
+# Ship and location previews (#74): converted to PNG, loaded by the preload, compared with Pomme's decoding of the PICTs
+waterrace_add_test(NAME previews COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-previews.py $<TARGET_FILE:test-previews>
+         ${CMAKE_SOURCE_DIR} PENDING)
 
 # Practice Zone load test (#45): Terrain, TerrainMesh, SeaMesh, View and the texture lists read from the big-endian layout
 waterrace_add_test(NAME terrain COMMAND test-terrain)
