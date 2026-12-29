@@ -315,6 +315,26 @@ void Boot_PresentFrame()
 	Port_PumpEvents();
 }
 
+// A copy of the last frame, without the fade, as the Mac read it from the video memory. nil if there is none.
+SDL_Surface* Boot_CopyScreen()
+{
+	SDL_Surface*	surface;
+
+	if(gScreenTextureWidth == 0)
+	return nil;
+	Boot_BeginFrame();	// draws the last frame: the back buffer holds nothing certain after a swap
+	surface = SDL_CreateSurface(gScreenWidth, gScreenHeight, SDL_PIXELFORMAT_RGBX32);
+	if(surface == nil)
+	return nil;
+
+	glReadBuffer(GL_BACK);
+	glPixelStorei(GL_PACK_ROW_LENGTH, surface->pitch / 4);
+	glReadPixels(0, 0, gScreenWidth, gScreenHeight, GL_RGBA, GL_UNSIGNED_BYTE, surface->pixels);
+	glPixelStorei(GL_PACK_ROW_LENGTH, 0);
+	SDL_FlipSurface(surface, SDL_FLIP_VERTICAL);	// GL has the bottom row first
+	return surface;
+}
+
 // Gamma fades (Local ColorGamma.h) as an animated overlay. GDHandle arguments are ignored: one window.
 
 static void SetVolume(SndChannelPtr chan, short volume)

@@ -21,9 +21,11 @@
 
 #include			<cstdio>
 #include			<cstring>
+#include			<string>
 
 #include			<SDL3/SDL.h>
 
+#include			"CompilerSupport/filesystem.h"
 #include			"WaterRace.h"
 #include			"Strings.h"
 #include			"Game.h"
@@ -262,11 +264,11 @@ PicHandle Capture_3DfxVRAM()
 
 OSErr Take_ScreenShot()
 {
-	Rect					copyRect,
-							finalRect;
-	PicHandle				pic;
-	FSSpec					file = {0, 0, ""};
-	Str31					timeStr;
+	OSErr					theError;
+	SDL_Surface*			pic;
+	unsigned long			number = TickCount() & 0xFFFF;
+	std::string				file;
+	std::error_code			error;
 	RGBColor				white = {0xFFFF, 0xFFFF, 0xFFFF};
 	
 #if __3DFX_SCREENSHOTS__
@@ -279,29 +281,17 @@ OSErr Take_ScreenShot()
 	return kError_ScreenshotNotAllowed;
 #endif
 
-	SetRect(&copyRect, 0, 0, thePrefs.renderWidth, thePrefs.renderHeight);
-	OffsetRect(&copyRect, (screenResolution.h - thePrefs.renderWidth) / 2 + GetMainGDRect().left - (**LMGetGrayRgn()).rgnBBox.left,
-		(screenResolution.v - thePrefs.renderHeight) / 2 + GetMainGDRect().top - (**LMGetGrayRgn()).rgnBBox.top);
-	SetRect(&finalRect, -1, -1, -1, -1);
-	pic = Capture_VRAM(mainGDHandle, &copyRect, &finalRect);
+	pic = Capture_VRAM();
 #if __3DFX_SCREENSHOTS__
 	}
 #endif
 	if(!pic)
 	return kError_CantCaptureVRAM;
 	
-	NumToString(TickCount() & 0xFFFF, timeStr);
-	CopyPascalToCName(kString_Misc_ScreenshotFileName, file.cName);
-	strncat(file.cName, (char*) &timeStr[1], timeStr[0]);
-#if __MOVIE__
-	extern FSSpec			destFolder;
-	
-	file.parID = destFolder.parID;
-	file.vRefNum = destFolder.vRefNum;
-#else
-	file.parID = fsRtDirID;
-	file.vRefNum = GetStartUpVolume();
-#endif
+	//Linux port: in the game's folder, in place of the root of the start-up disk
+	do
+	file = (kString_Misc_ScreenshotFileName + 1) + std::to_string(number++) + ".bmp";
+	while(fs::exists(file, error));	// the clock starts at 0 in each game: keep the older pictures
 	
 #if !__MOVIE__
 	//Play a sound
@@ -314,10 +304,10 @@ OSErr Take_ScreenShot()
 	Set1MonitorState(mainGDHandle, mainGamma);
 #endif
 
-	Capture_WritePICTFile(pic, &file);
-	DisposeHandle((Handle) pic);
+	theError = Capture_WriteFile(pic, file.c_str());
+	SDL_DestroySurface(pic);
 	
-	return noErr;
+	return theError;
 }
 
 void MacOSTextAliasing_Disable()
