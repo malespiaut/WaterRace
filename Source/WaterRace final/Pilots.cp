@@ -99,7 +99,6 @@ void Pilot_New(PilotPtr pilot, Str31 name, OSType character, OSType mode, short 
 	for(i = 0; i < coreData.characterCount; ++i)
 	pilot->opponents[i] = coreData.characterList[i].ID;
 #if !__DEMO_MODE__
-	GetDateTime((unsigned long*) &qd.randSeed);
 	for(i = 0; i < 64; ++i) {
 		source = (Random() + 32767) % coreData.characterCount;
 		dest = (Random() + 32767) % coreData.characterCount;

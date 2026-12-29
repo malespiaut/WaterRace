@@ -319,7 +319,6 @@ static void Compute_ShipPositions(Vector startPosition[kMaxPlayers], VectorPtr l
 	
 	//Randomize positions
 	if(gameConfig.gameMode == kGameMode_Local) {
-		GetDateTime((unsigned long*) &qd.randSeed);
 		for(i = 0; i < gameConfig.playerCount; ++i) {
 			long num = (Random() + 32767) % gameConfig.playerCount;
 			Vector position = startPosition[i];

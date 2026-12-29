@@ -12,14 +12,6 @@ OSErr HGetVol(StringPtr volName, short* vRefNum, long* dirID);
 // Random number generator (Mac Toolbox, 16-bit range).
 short Random(void);
 
-// QuickDraw globals: only the fields the game reads.
-typedef struct QDGlobals
-{
-	GrafPort	thePort;
-	long		randSeed;
-} QDGlobals;
-extern QDGlobals qd;
-
 // Date and time (Mac Toolbox DateTimeRec; GetTime is the Toolbox call, not <ctime>).
 typedef struct DateTimeRec
 {
