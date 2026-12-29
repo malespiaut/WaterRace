@@ -225,7 +225,7 @@ OSErr ScoreMenu_Start()
 			TextEngine_DrawLine_Right((Ptr) &text[1], text[0], specs[0].fontColor, pixmap, destPoint);
 		}
 		else {
-			BlockMove(kString_Interface_NA, text, sizeof(Str31));
+			BlockMove(kString_Interface_NA, text, sizeof(kString_Interface_NA));
 			TextEngine_DrawLine_Right((Ptr) &text[1], text[0], specs[0].fontColor, pixmap, destPoint);
 		}
 	}

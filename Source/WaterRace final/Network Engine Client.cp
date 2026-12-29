@@ -222,7 +222,7 @@ static pascal void Client_EndpointNotifier(void* config, OTEventCode code, OTRes
 			long		i;
 			
 			for(i = 0; i < gameConfig.playerCount; ++i) {
-				BlockMove(kString_Network_ServerOffLine, gameConfig.playerList[i].networkText, sizeof(Str31));
+				BlockMove(kString_Network_ServerOffLine, gameConfig.playerList[i].networkText, sizeof(kString_Network_ServerOffLine));
 				if(gameConfig.playerList[i].shipPilotType == kPilot_Remote)
 				gameConfig.playerList[i].shipPilotType = kPilot_RemoteOffLine;
 			}

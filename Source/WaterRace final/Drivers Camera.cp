@@ -337,13 +337,13 @@ static void PlayerInfoText(StatePtr state, ExtendedShipPtr ship)
 #if __AUTOPILOT__
 	//Auto-pilot text
 	if(ship->player->finished) {
-		BlockMove(kString_Driver_AutoPilot, text, sizeof(Str31));
+		BlockMove(kString_Driver_AutoPilot, text, sizeof(kString_Driver_AutoPilot));
 		position.x = thePrefs.renderWidth / 2;
 		position.y = thePrefs.renderHeight * 0.3;
 		PostFX_Text_Display(state, text[0], &text[1], &position, kTextMode_Centered, kColor_Alert_r, kColor_Alert_g, kColor_Alert_b);
 		
 		if((ship == localShip) && (gameConfig.gameMode == kGameMode_Local)) {
-			BlockMove(kString_Driver_Finish, text, sizeof(Str31));
+			BlockMove(kString_Driver_Finish, text, sizeof(kString_Driver_Finish));
 			position.x = thePrefs.renderWidth / 2;
 			PostFX_Text_Display(state, 0, nil, &position, kTextMode_Fake_NewLine, kColor_Alert_r, kColor_Alert_g, kColor_Alert_b);
 			PostFX_Text_Display(state, text[0], &text[1], &position, kTextMode_Centered, kColor_Alert_r, kColor_Alert_g, kColor_Alert_b);
