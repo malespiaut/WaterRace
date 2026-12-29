@@ -203,16 +203,15 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   set_tests_properties(browser PROPERTIES TIMEOUT 900 PROCESSORS 6)
   set_tests_properties(references-browser PROPERTIES TIMEOUT 3000 RUN_SERIAL TRUE)
 
-  # The Practice race (#76): pictures of it, 60 s of it, and ships where a player can hardly steer them. test-race has the arrow keys.
-  set(RACE_WRAPS -Wl,--wrap=_Z26InputSprocket_GetShipInputPfS_Ph -Wl,--wrap=_Z10Draw_FrameP5State)
+  # The Practice race (#76): pictures of it, 60 s of it, and ships where a player can hardly steer them.
   add_executable(test-race "${BOOT_SOURCE}" port/test-race.cpp)
   add_executable(test-fault-race "${BOOT_SOURCE}" port/test-race.cpp port/test-gl-fault.cpp)
   add_executable(test-race-physics "${BOOT_SOURCE}" port/test-race-physics.cpp)
   foreach(program IN ITEMS test-race test-fault-race test-race-physics)
     target_link_libraries(${program} PRIVATE WaterRaceGame)
   endforeach()
-  target_link_options(test-race PRIVATE ${RACE_WRAPS})
-  target_link_options(test-fault-race PRIVATE ${RACE_WRAPS})
+  target_link_options(test-race PRIVATE -Wl,--wrap=_Z10Draw_FrameP5State)
+  target_link_options(test-fault-race PRIVATE -Wl,--wrap=_Z10Draw_FrameP5State)
   waterrace_add_test(NAME race COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race.py $<TARGET_FILE:test-race>
            $<TARGET_FILE:WaterRace>)
   waterrace_add_test(NAME race-physics COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race.py --physics
@@ -227,7 +226,7 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   target_link_libraries(test-race-keys PRIVATE WaterRaceGame)
   target_link_options(test-race-keys PRIVATE -Wl,--wrap=_Z8Game_Newv)
   waterrace_add_test(NAME race-keys COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race-keys.py $<TARGET_FILE:WaterRace>
-           $<TARGET_FILE:test-race-keys> PENDING)
+           $<TARGET_FILE:test-race-keys>)
   set_tests_properties(race-keys PROPERTIES TIMEOUT 1200 PROCESSORS 6)
 
   # Physics parameters of the ships (#109): the game's after World_InstallShip against tools/metadump.py, and damaged ones
