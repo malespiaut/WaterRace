@@ -35,6 +35,10 @@ UInt32 Port_TickCount();
 
 // A Pomme picture (decoded ARGB32) from raw PICT data, as MetaFile 'imag' tags hold; nil if Pomme can't decode it (Port QuickDraw.cp).
 PicHandle Port_NewPictureFromPICT(Ptr data, long size);
+// The same from a PNG file; nil if it cannot be read (Port Resources.cp).
+PicHandle Port_NewPictureFromPNG(const char* path);
+// The same, with pixels that the caller fills (Port QuickDraw.cp).
+PicHandle Port_NewPicture(int width, int height);
 
 // Pomme exposes GetIndString as GetIndStringC (same arguments, Str255 out).
 #define GetIndString(s, list, index) GetIndStringC((s), (list), (index))

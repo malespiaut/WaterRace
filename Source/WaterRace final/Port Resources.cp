@@ -37,11 +37,9 @@
 
 //ROUTINES:
 
-// Loads "WaterRace Data/Interface PNG/<id>.png" (tools/convert_interface.py) as a Pomme picture:
-// a Picture followed by its ARGB32 pixels (A,R,G,B in memory), freed by DisposeHandle. Returns nil if missing.
-static PicHandle Boot_LoadInterfacePNG(SInt16 theID)
+// Loads a PNG file as a Pomme picture. Returns nil if it is missing, damaged or too large.
+PicHandle Port_NewPictureFromPNG(const char* path)
 {
-	char			path[64];
 	int				width,
 					height,
 					i;
@@ -49,15 +47,15 @@ static PicHandle Boot_LoadInterfacePNG(SInt16 theID)
 	PicHandle		thePic;
 	unsigned char*	dst;
 
-	snprintf(path, sizeof(path), kDataFolderName "/Interface PNG/%d.png", theID);
 	rgba = stbi_load(path, &width, &height, nil, 4);
 	if(rgba == nil)
 	return nil;
 
-	thePic = (PicHandle) NewHandle(sizeof(Picture) + (size_t) width * height * 4);
-	(**thePic).picSize = -1;
-	SetRect(&(**thePic).picFrame, 0, 0, width, height);
-	(**thePic).__pomme_pixelsARGB32 = (Ptr) *thePic + sizeof(Picture);
+	thePic = Port_NewPicture(width, height);
+	if(thePic == nil) {
+		stbi_image_free(rgba);
+		return nil;
+	}
 	dst = (unsigned char*) (**thePic).__pomme_pixelsARGB32;
 	for(i = 0; i < width * height; ++i) {
 		dst[i * 4 + 0] = rgba[i * 4 + 3];
@@ -68,6 +66,15 @@ static PicHandle Boot_LoadInterfacePNG(SInt16 theID)
 	stbi_image_free(rgba);
 
 	return thePic;
+}
+
+// Loads "WaterRace Data/Interface PNG/<id>.png" (tools/convert_interface.py). Returns nil if missing.
+static PicHandle Boot_LoadInterfacePNG(SInt16 theID)
+{
+	char			path[64];
+
+	snprintf(path, sizeof(path), kDataFolderName "/Interface PNG/%d.png", theID);
+	return Port_NewPictureFromPNG(path);
 }
 
 // shortcut: searches every open resource file, not only the current one; upgrade if a second
