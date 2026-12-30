@@ -305,7 +305,7 @@ with a rotating ship preview. Each frame:
 *Status:* `Boot_PresentFrame` (Port Screen.cp) is the only way to the window (#87). It keeps each frame in a texture, before the
 fade, and the next frame starts from it, with what the port drew since on top. `QARenderEnd`, the fades and
 `Port_PollEvents` (`Button`, `GetMouse`, `GetKeys`, `OSEventAvail` and the loops that wait) call it. It pumps the events too.
-A race takes the size of the window when it starts (`Game_SetUpScreen`), also as the render size of the preferences, which places the HUD (#76).
+A race takes the size of the window when it starts (`Game_SetUpScreen`), in `screenResolution`, which also places the HUD (#76). The render size of the preferences stays as it is (#78).
 
 Gamma fades (`Fade1ToBlack`, `Fade1ToColor`) become a full-screen colour quad with animated alpha.
 `InfinityRendering_MaxFPS` busy-waits on `Microseconds`; replace it with vsync and `SDL_DelayNS`.

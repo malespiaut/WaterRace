@@ -46,7 +46,7 @@
 
 #define					kMap_Size					150.0
 #define					kMap_Top					100.0
-#define					kMap_Left					(thePrefs.renderWidth - kMap_Size)
+#define					kMap_Left					(screenResolution.h - kMap_Size)
 #define					kMap_Bottom					(kMap_Top + kMap_Size)
 #define					kMap_Right					(kMap_Left + kMap_Size)
 #define					kMap_Depth					0.001
@@ -1312,8 +1312,8 @@ void Draw_Frame(StatePtr localState)
 		
 		BlockMove(kString_Driver_Ready, text, kString_Driver_Ready_L - 1);
 		text[kString_Driver_Ready_L - 1] = Digit2Char(digit);
-		position.x = thePrefs.renderWidth / 2;
-		position.y = thePrefs.renderHeight / 2;
+		position.x = screenResolution.h / 2;
+		position.y = screenResolution.v / 2;
 		PostFX_Text_Display(localState, kString_Driver_Ready_L, text, &position, kTextMode_Centered, kColor_Ready_r, kColor_Ready_g, kColor_Ready_b);
 		
 		if(digit != lastCountDownDigit) {
@@ -1337,8 +1337,8 @@ void Draw_Frame(StatePtr localState)
 		
 		BlockMove(kString_Driver_Left, text, kString_Driver_Left_L - 1);
 		text[kString_Driver_Left_L - 1] = Digit2Char(digit);
-		position.x = thePrefs.renderWidth / 2;
-		position.y = thePrefs.renderHeight / 2;
+		position.x = screenResolution.h / 2;
+		position.y = screenResolution.v / 2;
 		PostFX_Text_Display(localState, kString_Driver_Left_L, text, &position, kTextMode_Centered, kColor_Ready_r, kColor_Ready_g, kColor_Ready_b);
 		
 		if(digit != lastCountDownDigit) {
@@ -1416,16 +1416,16 @@ void GameOverText(StatePtr state)
 	PostFX_Text_Display(state, 0, nil, &position, kTextMode_Fake_NewLine, 0, 0, 0);
 	lineHeight = position.y;
 	
-	position.x = thePrefs.renderWidth - 10.0;
-	position.y = thePrefs.renderHeight - 2 * lineHeight;
+	position.x = screenResolution.h - 10.0;
+	position.y = screenResolution.v - 2 * lineHeight;
 	PostFX_Text_Display(state, kString_WhiteScreen_Escape_1_L, (unsigned char*) kString_WhiteScreen_Escape_1, &position, kTextMode_Right, kColor_Instruction_r, kColor_Instruction_g, kColor_Instruction_b);
 	PostFX_Text_Display(state, 0, nil, &position, kTextMode_Fake_NewLine, 0, 0, 0);
-	position.x = thePrefs.renderWidth - 10.0;
+	position.x = screenResolution.h - 10.0;
 	PostFX_Text_Display(state, kString_WhiteScreen_Escape_2_L, (unsigned char*) kString_WhiteScreen_Escape_2, &position, kTextMode_Right, kColor_Instruction_r, kColor_Instruction_g, kColor_Instruction_b);
 	
 #if __RECORD_RACE__
 	position.x = 10.0;
-	position.y = thePrefs.renderHeight - 2 * lineHeight;
+	position.y = screenResolution.v - 2 * lineHeight;
 	PostFX_Text_Display(state, kString_WhiteScreen_Replay_1_L, (unsigned char*) kString_WhiteScreen_Replay_1, &position, kTextMode_Left, kColor_Instruction_r, kColor_Instruction_g, kColor_Instruction_b);
 	PostFX_Text_Display(state, 0, nil, &position, kTextMode_Fake_NewLine, 0, 0, 0);
 	position.x = 10.0;
@@ -1450,7 +1450,7 @@ void GameOverText(StatePtr state)
 	
 	//Display title
 	position.y = 10.0;
-	position.x = thePrefs.renderWidth / 2;
+	position.x = screenResolution.h / 2;
 	PostFX_Text_Display(state, kString_WhiteScreen_Results_L, (unsigned char*) kString_WhiteScreen_Results, &position, kTextMode_Centered, kColor_Legend_r, kColor_Legend_g, kColor_Legend_b);
 	
 	//Skip 2 lines

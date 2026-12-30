@@ -122,10 +122,10 @@ static void Game_SetUpScreen()
 	SetPort(mainWin);
 	PaintRect(&(mainWin->portRect));
 	
-	//The size of the window replaces the one of the preferences, which also places the HUD
+	//The size of the window, not the one of the preferences. It also places the HUD
 	Boot_GetWindowSize(&width, &height);
-	thePrefs.renderWidth = screenResolution.h = width;
-	thePrefs.renderHeight = screenResolution.v = height;
+	screenResolution.h = width;
+	screenResolution.v = height;
 }
 
 static void Game_RestoreScreen()
