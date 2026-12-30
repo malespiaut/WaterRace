@@ -322,7 +322,8 @@ window needs a larger one), which keeps the 4:3 vertical FOV. Only full-window c
 `Port Events.cp` replaces Pomme's `GetKeys`/`Button`/`GetMouse`: one pump (`Port_PumpEvents`) keeps the key and mouse state from the SDL events, so pushed events count too, and `Port_GetMouse` maps the window back to the 640×480 interface. Rewrite `ISpRoutines.cp` against SDL3
 keyboard and `SDL_Gamepad`, keeping its public functions (`InputSprocket_GetShipInput`, …).
 *Status:* `ISpRoutines.cp` reads the keyboard through `Port Events.cp`, with the original keys (`ISpRoutines.r`) by their place on the keyboard (#77): their state for the ship, one press per frame for the rest. `ISpConfigure` fails until a screen lets the player choose the keys (#7).
-`SDL_Gamepad` adds to the keys (#80): left stick (with a dead zone) and d-pad steer, the right trigger throttles, the left one brakes and reverses (#78), A is the turbo, X puts the ship back, Y goes to the next camera, Back leaves. All connected pads play, and can come and go at any time. No pad in the menus, and no pause (#78).
+`SDL_Gamepad` adds to the keys (#80): left stick (with a dead zone) and d-pad steer, the right trigger throttles, the left one brakes and reverses (#78), A is the turbo, X puts the ship back, Y goes to the next camera, Back leaves, Start pauses. All connected pads play, and can come and go at any time. No pad in the menus.
+The original has no pause: P and Start add one, only in races without network (#78). `Game_Run` then keeps `RClock` at the time of the last frame, and still draws and reads the keys.
 
 ### 6.5 2D code that assumes 16-bit pixels
 
@@ -403,7 +404,7 @@ size checks passing, and its counts, bounding boxes and texture sizes match a du
 **P5: Race (2 wks).** Terrain and sprites on the GL layer, sound on Pomme's mixer (§6.6), the HUD,
 32-bit fixes (§6.5), input (§6.4). Remove the screen-switching code. *Done when:* a Practice race
 starts, renders, plays sound and takes keyboard and gamepad input.
-*P5 status:* a Practice race starts and renders in the whole window (#76), and takes keyboard (#77) and gamepad (#80) input, without sound.
+*P5 status:* a Practice race starts and renders in the whole window (#76), takes keyboard (#77) and gamepad (#80) input, and can be paused and left for the Browser (#78), without sound.
 
 **P6: Menus and saves (1.5 wks).** In-game screens replace the dialogs (§6.2). Preferences,
 pilot and replay files get explicit formats (§5.2). Music plays from `Music/*.mp3`.
