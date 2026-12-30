@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Acceptance test of a gamepad in the Practice race (#80). In a build with WATERRACE_TESTING.
 
-Usage: test-race-pad.py GAME
+Usage: test-race-pad.py [--brake] GAME
 
 Plays scripts (see playscript.py) with a virtual gamepad of SDL, and checks in the state files that:
 - a pad at rest does nothing. The right trigger drives the ship by how far it is pressed, and the left stick turns it by how far it
@@ -13,6 +13,7 @@ Plays scripts (see playscript.py) with a virtual gamepad of SDL, and checks in t
   is left for the pause (#78);
 - a pad that is unplugged in the race lets go of all it held. Plugged in again, it works, and it goes on when another one comes
   and goes. A pad that is plugged in at the main menu works in the race.
+With --brake, only that the left trigger brakes and reverses by how far it is pressed (#78): all the way, it does what Down does.
 The runs that are compared have the same clock and random seed, and differ only in what the player does.
 Prints one line per failure. Exits 0 or 1, also on a timeout or a crash of the game. Needs Pillow, like the tools.
 """
@@ -48,6 +49,7 @@ DRIVES = {
 	"trigger-20": ("axis righttrigger 20\n", ""),
 	"trigger-50": ("axis righttrigger 50\n", ""),
 }
+BRAKES = {"nothing": "", "key": "down Down\n", "trigger": "axis lefttrigger 100\n", "trigger-50": "axis lefttrigger 50\n", "both": "down Down\naxis lefttrigger 100\n"}
 PRESSES = 10  # more than there are cameras
 
 
@@ -55,6 +57,11 @@ def drive_script(power, turn):
 	"""The power of the engine grows slowly: in the first 2 s, half the trigger gives the same speed as all of it."""
 	return (race.start(SIZE) + "plug\nticks 90\n" + state("idle") + power + "ticks 210\n" + state("fast")
 		+ turn + "ticks 24\n" + state("turned") + "quit\n")
+
+
+def brake_script(brake):
+	return (race.start(SIZE) + "plug\nticks 30\n" + FULL + "ticks 150\naxis righttrigger 0\n" + state("fast") + brake + "ticks 60\n" + state("slow")
+		+ "ticks 120\n" + state("back") + "ticks 60\n" + state("end") + "quit\n")
 
 
 def tap(button):
@@ -107,6 +114,21 @@ def check_drives(found):
 			f"{name} is not the same as {other}: {speed[name]:.1f} m/s and {turn[name]:.1f} degrees, expected {speed[other]:.1f} and {turn[other]:.1f}")
 
 
+def check_brakes(found):
+	"""found: the states of each run of BRAKES."""
+	speed = {name: ship(states["fast"])[2] for name, states in found.items()}
+	check(min(speed.values()) > 10 and max(speed.values()) - min(speed.values()) < 0.1, f"the ship is not as fast in each run before it brakes: {speed}")
+	went = {name: (keys.went(states["fast"], states["slow"]), keys.went(states["back"], states["end"])) for name, states in found.items()}
+	check(went["key"][1] < -0.3, f"Down does not reverse: the ship went {went['key'][1]:.1f} m ahead in the last second")
+	for i, what in enumerate(("in the first second", "in the last second")):
+		nothing, key, trigger, half, both = (went[name][i] for name in BRAKES)
+		check(abs(trigger - key) < 0.05 * abs(nothing - key), f"the left trigger is not the same as Down: {what} the ship went {trigger:.1f} m ahead, with Down {key:.1f} m, without a brake {nothing:.1f} m")
+		check(abs(both - key) < 0.05 * abs(nothing - key), f"Down and the left trigger are not the same as Down: {what} {both:.1f} m ahead, with Down {key:.1f} m")
+	nothing, key, _, half, _ = (went[name][1] for name in BRAKES)
+	check(key + 0.1 * (nothing - key) < half < nothing - 0.1 * (nothing - key), "the ship does not reverse by how far the left trigger is pressed: "
+		f"with 50% it went {half:.1f} m ahead in the last second, with Down {key:.1f} m, without a brake {nothing:.1f} m")
+
+
 def check_unplug(found):
 	speeds = {name: ship(content)[2] for name, content in found.items()}
 	check(speeds["held"] > 8, f"unplug: the ship is too slow to see it, {speeds}")
@@ -149,12 +171,20 @@ def check_buttons(result, found):
 
 
 def main():
-	if len(sys.argv) != 2:
+	brake = sys.argv[1:2] == ["--brake"]
+	if len(sys.argv) != 2 + brake:
 		sys.exit(__doc__)
-	game = Path(sys.argv[1]).resolve()
+	game = Path(sys.argv[-1]).resolve()
 	with tempfile.TemporaryDirectory(prefix="waterrace-") as tmp, ThreadPoolExecutor(6) as pool:
 		def run(name, script):
 			return pool.submit(lambda: play(copy_game(game, Path(tmp) / name / "game"), script, Path(tmp) / name / "run", 850))
+
+		if brake:
+			found = {name: run(name, brake_script(script)) for name, script in BRAKES.items()}
+			found = {name: keys.races(result.result(), name) for name, result in found.items()}
+			if None not in found.values():
+				check_brakes(found)
+			return
 
 		# If the game knows no pad, the other scripts would say the same, slowly
 		if keys.races(run("first", drive_script(*DRIVES["straight"])).result(), "driving with the pad") is None:

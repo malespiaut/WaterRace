@@ -231,7 +231,16 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
 
   # A gamepad in the race (#80)
   waterrace_add_test(NAME race-pad COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race-pad.py $<TARGET_FILE:WaterRace>)
-  set_tests_properties(race-pad PROPERTIES TIMEOUT 1200 PROCESSORS 6)
+  waterrace_add_test(NAME race-pad-brake COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race-pad.py --brake $<TARGET_FILE:WaterRace>
+           PENDING)
+  set_tests_properties(race-pad race-pad-brake PROPERTIES TIMEOUT 1200 PROCESSORS 6)
+
+  # A whole Practice race (#78): the HUD, a lap that the test steers, the way back to the Browser, and the pause
+  foreach(case IN ITEMS hud lap leave)
+    waterrace_add_test(NAME race-${case} COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race-game.py ${case} $<TARGET_FILE:WaterRace>)
+  endforeach()
+  waterrace_add_test(NAME race-pause COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race-game.py pause $<TARGET_FILE:WaterRace> PENDING)
+  set_tests_properties(race-hud race-lap race-leave race-pause PROPERTIES TIMEOUT 1200 PROCESSORS 6)
 
   # Physics parameters of the ships (#109): the game's after World_InstallShip against tools/metadump.py, and damaged ones
   add_executable(test-ship-physics "${BOOT_SOURCE}" port/test-ship-physics.cpp)

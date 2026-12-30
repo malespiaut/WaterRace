@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <deque>
 #include <fstream>
+#include <limits>
 #include <sstream>
 #include <string>
 #include <unistd.h>
@@ -237,7 +238,13 @@ static void WriteRace(std::ostream& out)
 	const PlayerConfiguration& player = *shipList[0].player;
 	const Vector& camera = worldCamera.camera.w;
 
-	out << ", \"race\": {\"camera\": \"" << cameras[cameraMode] << "\", \"onboard\": " << onboardCameraNum
+	out.precision(std::numeric_limits<float>::max_digits10);	// two states are the same only if the race is
+	out << ", \"race\": {\"clock\": " << worldState->frameTime << ", \"lap\": " << player.lapCount << ", \"bestLap\": ";
+	if(player.bestLapTime < kMaxRaceTime)
+	out << player.bestLapTime;
+	else
+	out << "null";
+	out << ", \"checkpoint\": " << shipList[0].lastCheckPoint << ", \"camera\": \"" << cameras[cameraMode] << "\", \"onboard\": " << onboardCameraNum
 		<< ", \"eye\": [" << camera.x << ", " << camera.y << ", " << camera.z << "], \"target\": " << cameraTargetShip - shipList
 		<< ", \"text\": \"" << (worldState->frameTime < player.infoMaxTime ? std::string((const char*) &player.infoText[1], player.infoText[0]) : "")
 		<< "\", \"turbo\": " << (shipList[0].turboState ? "true" : "false") << ", \"turbos\": " << player.turboCount

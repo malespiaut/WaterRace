@@ -432,6 +432,7 @@ licence), README. Add-Ons (`.sit`) can come later, if they use the same MetaFile
   - The Browser (#75) has its own tests, ctest `browser` and `references-browser`. Its references are `browser-*.png`; update them with `python3 port/test-browser.py --narrow --save port/references build/debug/WaterRace`.
   - The Practice race (#76) has ctest `race`, `race-physics` and `references-race`. Its references are `race-*.png`; update them with `python3 port/test-race.py --narrow --save port/references build/debug/test-race`.
   - The keyboard in the race (#77) has ctest `race-keys` (`port/test-race-keys.py`).
+  - A whole Practice race (#78) has ctest `race-hud`, `race-lap`, `race-leave` and `race-pause` (`port/test-race-game.py`). The references of the HUD are in `port/references/hud`; update them with `python3 port/test-race-game.py --save port/references/hud hud build/debug/WaterRace`.
   - A new reference is a line in the `*_REFERENCES` tables of `test-screens.py`. ctest `references` then checks that it fails for red and blue swapped, a picture moved by 5% and a missing texture, and passes on another rasterizer. It takes several minutes.
 - Build and test with the `sanitize` preset (ASan and UBSan): `cmake --preset sanitize && cmake --build --preset sanitize && ctest --preset sanitize`. `debug` and `release` work the same way. Mis-sized reads show up as out-of-bounds accesses.
 - `tools/test_hfs2adf.py` checks the disc extraction.
