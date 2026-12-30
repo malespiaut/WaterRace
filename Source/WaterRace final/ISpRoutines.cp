@@ -176,7 +176,7 @@ void InputSprocket_GetShipInput(float* deviceHPos, float* deviceVPos, Boolean* b
 		continue;
 		*deviceHPos += Stick_Value(pad, SDL_GAMEPAD_AXIS_LEFTX) + (float) SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)
 						- (float) SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT);
-		*deviceVPos += (float) SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) / SDL_JOYSTICK_AXIS_MAX;
+		*deviceVPos += (float) (SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) - SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER)) / SDL_JOYSTICK_AXIS_MAX;
 		*button |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_SOUTH);
 	}
 	SDL_free(pads);

@@ -322,7 +322,7 @@ window needs a larger one), which keeps the 4:3 vertical FOV. Only full-window c
 `Port Events.cp` replaces Pomme's `GetKeys`/`Button`/`GetMouse`: one pump (`Port_PumpEvents`) keeps the key and mouse state from the SDL events, so pushed events count too, and `Port_GetMouse` maps the window back to the 640×480 interface. Rewrite `ISpRoutines.cp` against SDL3
 keyboard and `SDL_Gamepad`, keeping its public functions (`InputSprocket_GetShipInput`, …).
 *Status:* `ISpRoutines.cp` reads the keyboard through `Port Events.cp`, with the original keys (`ISpRoutines.r`) by their place on the keyboard (#77): their state for the ship, one press per frame for the rest. `ISpConfigure` fails until a screen lets the player choose the keys (#7).
-`SDL_Gamepad` adds to the keys (#80): left stick (with a dead zone) and d-pad steer, the right trigger throttles, A is the turbo, X puts the ship back, Y goes to the next camera, Back leaves. All connected pads play, and can come and go at any time. No pad in the menus, and no pause (#78).
+`SDL_Gamepad` adds to the keys (#80): left stick (with a dead zone) and d-pad steer, the right trigger throttles, the left one brakes and reverses (#78), A is the turbo, X puts the ship back, Y goes to the next camera, Back leaves. All connected pads play, and can come and go at any time. No pad in the menus, and no pause (#78).
 
 ### 6.5 2D code that assumes 16-bit pixels
 

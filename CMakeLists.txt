@@ -231,8 +231,7 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
 
   # A gamepad in the race (#80)
   waterrace_add_test(NAME race-pad COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race-pad.py $<TARGET_FILE:WaterRace>)
-  waterrace_add_test(NAME race-pad-brake COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race-pad.py --brake $<TARGET_FILE:WaterRace>
-           PENDING)
+  waterrace_add_test(NAME race-pad-brake COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race-pad.py --brake $<TARGET_FILE:WaterRace>)
   set_tests_properties(race-pad race-pad-brake PROPERTIES TIMEOUT 1200 PROCESSORS 6)
 
   # A whole Practice race (#78): the HUD, a lap that the test steers, the way back to the Browser, and the pause
