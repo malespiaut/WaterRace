@@ -52,6 +52,9 @@ static Uint64 gNow = 0, gResumeTime = 0, gFrameNS = SDL_NS_PER_SECOND / 60;
 static std::deque<Step> gSteps;
 static std::string gScreen, gAwaitedScreen, gSnapshot;	// the last two are empty when not waited for
 static std::deque<std::string> gReadyScreens;	// since the one that the last "wait" took
+static std::vector<SDL_Joystick*> gPads;	// the ones that "plug" has connected, the last one at the end
+
+static const Uint16 kPadVendor = 0x5752, kPadProduct = 1;	// no real pad has these
 
 [[noreturn]] static void Fail(const std::string& message)
 {
@@ -95,6 +98,8 @@ bool TestDriver_Start(const char* path)
 	gFolder = fs::current_path();
 	gPlaying = true;
 	SDL_srand(1);
+	SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT, "0x5752/0x0001");	// a pad of this computer must not play
+	SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");	// the window of the offscreen driver never has the focus
 	signal(SIGALRM, DeadlinePassed);
 	alarm(kDeadlineSeconds);
 	return true;
@@ -158,6 +163,71 @@ static SDL_Scancode ScancodeFromName(const std::string& name)
 	if(scancode == SDL_SCANCODE_UNKNOWN)
 	Fail("no key \"" + name + "\"");
 	return scancode;
+}
+
+// A pad as SDL shows a real one: the game gets its events, and must open it.
+static void PlugPad()
+{
+	SDL_VirtualJoystickDesc desc;
+	SDL_JoystickID id;
+	SDL_Joystick* pad;
+
+	if(!SDL_WasInit(SDL_INIT_GAMEPAD))
+	Fail("the game does not use gamepads: it has not started SDL_INIT_GAMEPAD");
+	SDL_INIT_INTERFACE(&desc);
+	desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+	desc.vendor_id = kPadVendor;
+	desc.product_id = kPadProduct;
+	desc.naxes = SDL_GAMEPAD_AXIS_COUNT;	// in the order of SDL_GamepadAxis and SDL_GamepadButton
+	desc.nbuttons = SDL_GAMEPAD_BUTTON_DPAD_RIGHT + 1;
+	desc.axis_mask = (1u << desc.naxes) - 1;
+	desc.button_mask = (1u << desc.nbuttons) - 1;
+	desc.name = "Test pad";
+	id = SDL_AttachVirtualJoystick(&desc);
+	pad = id != 0 ? SDL_OpenJoystick(id) : nullptr;
+	if(pad == nullptr || !SDL_IsGamepad(id))
+	Fail(std::string("cannot plug a pad: ") + SDL_GetError());
+	gPads.push_back(pad);
+}
+
+static void UnplugPad()
+{
+	SDL_JoystickID id = SDL_GetJoystickID(gPads.back());
+
+	SDL_CloseJoystick(gPads.back());
+	gPads.pop_back();
+	if(!SDL_DetachVirtualJoystick(id))
+	Fail(std::string("cannot unplug the pad: ") + SDL_GetError());
+}
+
+// "axis NAME PERCENT" and "button NAME 0|1", on the last pad.
+static void MovePad(const std::string& command, const std::string& rest)
+{
+	std::istringstream in(rest);
+	std::string name;
+	long value;
+	bool moved = false;
+
+	if(gPads.empty() || !(in >> name >> value) || !(in >> std::ws).eof())
+	Fail("bad command");
+	if(command == "axis") {
+		SDL_GamepadAxis axis = SDL_GetGamepadAxisFromString(name.c_str());
+		bool trigger = axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+		if(axis == SDL_GAMEPAD_AXIS_INVALID || value < (trigger ? 0 : -100) || value > 100)
+		Fail("bad command");
+		if(trigger)	// at rest, the raw value of a trigger is the least one
+		value = 2 * value - 100;
+		moved = SDL_SetJoystickVirtualAxis(gPads.back(), axis, value * SDL_JOYSTICK_AXIS_MAX / 100 - (value == -100));
+	}
+	else {
+		SDL_GamepadButton button = SDL_GetGamepadButtonFromString(name.c_str());
+		if(button == SDL_GAMEPAD_BUTTON_INVALID || value < 0 || value > 1)
+		Fail("bad command");
+		moved = SDL_SetJoystickVirtualButton(gPads.back(), button, value != 0);
+	}
+	if(!moved)
+	Fail(std::string("cannot use the pad: ") + SDL_GetError());
+	SDL_UpdateJoysticks();	// the event: a press and a release in the same poll must be two
 }
 
 // The object "race" of a state file: what the player of the race sees and hears.
@@ -258,6 +328,12 @@ static void RunCommand(const std::string& line)
 		gSteps.push_back(step);
 		std::fill(std::begin(gKeyHeld), std::end(gKeyHeld), false);
 	}
+	else if(command == "plug" && rest.empty())
+	PlugPad();
+	else if(command == "unplug" && rest.empty() && !gPads.empty())
+	UnplugPad();
+	else if(command == "axis" || command == "button")
+	MovePad(command, rest);
 	else if((command == "press" || command == "release") && ReadNumbers(rest, x, y))
 	AddButton(x, y, command == "press", 0);
 	else if(command == "close" && rest.empty()) {
