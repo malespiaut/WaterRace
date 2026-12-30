@@ -5,7 +5,7 @@
 # only, every other test on every commit.
 # Works in a temporary worktree, with no display and no sound card. Exits 1 if any commit fails.
 set -u
-LAST_ONLY='^(presets|fresh-clone|references|references-browser)$'
+LAST_ONLY='^(presets|fresh-clone|references(-.*)?)$'
 [ $# -ge 1 ] || { echo "usage: tools/check-commits.sh BASE [HEAD]" >&2; exit 2; }
 base=$1
 head=${2:-HEAD}
