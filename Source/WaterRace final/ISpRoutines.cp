@@ -42,6 +42,8 @@
 #define					kVolume_Step				16
 #define					kVolume_Max					255
 
+#define					kStick_DeadZone				0.2 //Worn sticks do not come back to their centre
+
 enum
 {
 	kShip_Turbo = 0,
@@ -121,40 +123,127 @@ OSStatus ISpConfigure(ISpEventProcPtr eventProc)
 	return unimpErr;
 }
 
-//Linux port: Port Events.cp keeps the state of the keys at all times. Nothing to start or stop here.
+//Linux port: Port Events.cp keeps the state of the keys at all times, and opens the gamepads that come. Only SDL's gamepads
+//need a start and a stop.
 
 OSErr InputSprocket_Init()
 {
+	if(!SDL_InitSubSystem(SDL_INIT_GAMEPAD))
+	fprintf(stderr, "Gamepad: %s\n", SDL_GetError()); //Not an error for the game: the keyboard is enough to play
 	return noErr;
 }
 
 void InputSprocket_Quit()
 {
+	SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
 }
 
 OSErr InputSprocket_Prepare()
 {
-	return noErr; //Port_ScreenReady drops the keys that were pressed before the race
+	return noErr; //Port_ScreenReady drops the keys and buttons that were pressed before the race
 }
 
 void InputSprocket_Finished()
 {
 }
 
+//From -1 to 1, and 0 in the dead zone. The value grows from 0 at its edge.
+static float Stick_Value(SDL_Gamepad* pad, SDL_GamepadAxis axis)
+{
+	float				value = (float) SDL_GetGamepadAxis(pad, axis) / SDL_JOYSTICK_AXIS_MAX;
+	
+	if(SDL_fabsf(value) < kStick_DeadZone)
+	return 0.0;
+	return (value - SDL_copysignf(kStick_DeadZone, value)) / (1.0 - kStick_DeadZone);
+}
+
+//The keys and all the gamepads together do no more than one of them
 void InputSprocket_GetShipInput(float* deviceHPos, float* deviceVPos, Boolean* button)
 {
+	SDL_JoystickID*		pads;
+	SDL_Gamepad*		pad;
+	int					count,
+						i;
+	
 	*deviceHPos = (float) Port_IsKeyDown(theElements[kShip_Right]) - (float) Port_IsKeyDown(theElements[kShip_Left]);
 	*deviceVPos = (float) Port_IsKeyDown(theElements[kShip_Up]) - (float) Port_IsKeyDown(theElements[kShip_Down]);
 	*button = Port_IsKeyDown(theElements[kShip_Turbo]);
+	
+	pads = SDL_GetGamepads(&count);
+	for(i = 0; pads && (i < count); ++i) {
+		pad = SDL_GetGamepadFromID(pads[i]);
+		if(pad == nil) //Not open yet
+		continue;
+		*deviceHPos += Stick_Value(pad, SDL_GAMEPAD_AXIS_LEFTX) + (float) SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)
+						- (float) SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+		*deviceVPos += (float) SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) / SDL_JOYSTICK_AXIS_MAX;
+		*button |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_SOUTH);
+	}
+	SDL_free(pads);
+	*deviceHPos = SDL_clamp(*deviceHPos, -1.0f, 1.0f);
+	*deviceVPos = SDL_clamp(*deviceVPos, -1.0f, 1.0f);
+}
+
+//The camera key that a pad's only camera button stands for: the next one that the ship and the location have
+static long Next_Camera()
+{
+	if(!shipCount)
+	return kGame_Camera_Follow;
+	
+	switch(cameraMode) {
+		
+		case kCameraMode_Follow:
+		case kCameraMode_Chase:
+		if(cameraTargetShip->headShape != nil)
+		return kGame_Camera_Head;
+		//Fall through
+		case kCameraMode_Head:
+		onboardCameraNum = 0;
+		if(cameraTargetShip->megaObject.cameraCount)
+		return kGame_Camera_Onboard;
+		return kGame_Camera_Track;
+		
+		case kCameraMode_OnBoard:
+		if(onboardCameraNum + 1 < cameraTargetShip->megaObject.cameraCount)
+		return kGame_Camera_Onboard;
+		return kGame_Camera_Track;
+		
+		case kCameraMode_Track:
+		if(theTerrain.cameraCount)
+		return kGame_Camera_Terrain;
+		break;
+		
+	}
+	return kGame_Camera_Follow;
 }
 
 void InputSprocket_HandleGameInput()
 {
 	SDL_KeyboardEvent	theEvent;
-	long				need,
+	long				need = kGame_NumNeeds,
 						num;
+	Uint8				button;
 	
-	//Read the next press of a game key, if any
+	//Read the next press of a game button of a pad, if any
+	while((need == kGame_NumNeeds) && Port_GetPadPress(&button))
+	switch(button) {
+		
+		case SDL_GAMEPAD_BUTTON_WEST:
+		need = kGame_ShipDrop;
+		break;
+		
+		case SDL_GAMEPAD_BUTTON_BACK:
+		need = kGame_Escape;
+		break;
+		
+		case SDL_GAMEPAD_BUTTON_NORTH:
+		need = Next_Camera();
+		break;
+		
+	}
+	
+	//Or else of a game key
+	if(need == kGame_NumNeeds)
 	do {
 		if(!Port_GetKeyPress(&theEvent))
 		return;
