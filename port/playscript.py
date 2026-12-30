@@ -7,7 +7,8 @@ play(GAME, SCRIPT, FOLDER) writes the text SCRIPT to FOLDER/script, runs "GAME -
 - snapshots: name -> path of each .png the script wrote. state: name -> content of each .json it wrote.
 
 A script is one command per line: wait SCREEN, ticks N, click X Y, move X Y, press X Y, release X Y, key NAME, hold NAME N,
-down NAME, up NAME, azerty, unfocus, type TEXT, burst TEXT, close, window W H, refresh N, snapshot FILE.png, state FILE.json, quit. What the tests rely on:
+down NAME, up NAME, azerty, unfocus, plug, unplug, axis NAME PERCENT, button NAME 0|1, type TEXT, burst TEXT, close, window W H,
+refresh N, snapshot FILE.png, state FILE.json, quit. What the tests rely on:
 - SCREEN is the rest of the line: "wait main menu". A relative FILE is in the directory the game was started from;
 - wait takes the next time that SCREEN gets ready and that no earlier wait has used: at once if it came while the script did
   something else (#87);
@@ -17,6 +18,9 @@ down NAME, up NAME, azerty, unfocus, type TEXT, burst TEXT, close, window W H, r
 - down presses a key until up releases it, so that several can be down. down again before up is the repeat of a held key;
 - after azerty, the digit keys send the characters of a French keyboard ("&" for 1). NAME is still the place of the key (#77);
 - unfocus is a window that loses the keyboard focus. The keys that are down get no event of their own (#77);
+- plug connects a gamepad (a virtual one of SDL), and unplug takes away the last one that is connected. axis and button move the
+  last one, and take no time. NAME is SDL's: axis leftx from -100 (left) to 100, righttrigger from 0 to 100; button a, b, x, y,
+  back, start, dpleft..., 1 pressed or 0 released. The game sees no other pad, not even a real one of the computer (#80);
 - close is a closed window: the quit event. refresh N makes the display show N frames per second instead of 60;
 - a state file is a JSON object with at least "screen", the name of the last screen that was ready, "ticks", the virtual time
   since the start as an integer, and "ns", the same in nanoseconds;
