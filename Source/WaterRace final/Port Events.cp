@@ -18,7 +18,7 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111, USA.
  *****************************************************************************/
 
-// Clock, mouse and keyboard of the game, on SDL (PORTING.md sec. 6.4).
+// Clock, mouse, keyboard and gamepads of the game, on SDL (PORTING.md sec. 6.4).
 
 #include				<cstdio>
 #include				<cstring>
@@ -40,6 +40,7 @@ static Boolean			gKeyDown[SDL_SCANCODE_COUNT],
 static float			gMouseX = 0,
 						gMouseY = 0;
 static std::deque<SDL_KeyboardEvent>	gKeyPresses;	// the ones that Port_GetKeyPress has not returned yet
+static std::deque<Uint8>	gPadPresses;	// SDL_GamepadButton: the ones that Port_GetPadPress has not returned yet
 
 //ROUTINES:
 
@@ -76,11 +77,12 @@ UInt32 Port_TickCount()
 }
 
 // Each screen calls this when it starts to take input. Test scripts wait for it (port/playscript.py).
-// Forgets the keys and clicks that came before: they were not meant for this screen.
+// Forgets the keys, pad buttons and clicks that came before: they were not meant for this screen.
 void Port_ScreenReady(const char* screen)
 {
 	Port_PumpEvents();
 	gKeyPresses.clear();
+	gPadPresses.clear();
 	gMousePressed = false;
 	fprintf(stderr, "Interface: %s ready\n", screen);
 #if WATERRACE_TESTING
@@ -123,6 +125,19 @@ void Port_PumpEvents()
 			gMouseDown = event.button.down;
 			gMousePressed |= event.button.down;
 		}
+		break;
+
+		case SDL_EVENT_GAMEPAD_ADDED:	// also for each pad that is there at the start
+		if(!SDL_OpenGamepad(event.gdevice.which))
+		fprintf(stderr, "Gamepad: %s\n", SDL_GetError());
+		break;
+
+		case SDL_EVENT_GAMEPAD_REMOVED:
+		SDL_CloseGamepad(SDL_GetGamepadFromID(event.gdevice.which));
+		break;
+
+		case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+		gPadPresses.push_back(event.gbutton.button);
 		break;
 
 		case SDL_EVENT_QUIT:
@@ -168,6 +183,16 @@ Boolean Port_GetKeyPress(SDL_KeyboardEvent* key)
 	return false;
 	*key = gKeyPresses.front();
 	gKeyPresses.pop_front();
+	return true;
+}
+
+// Takes the oldest button press of the gamepads. Returns false if there is none.
+Boolean Port_GetPadPress(Uint8* button)
+{
+	if(gPadPresses.empty())
+	return false;
+	*button = gPadPresses.front();
+	gPadPresses.pop_front();
 	return true;
 }
 

@@ -230,7 +230,7 @@ if(NOT DEFINED WATERRACE_TESTING OR WATERRACE_TESTING)
   set_tests_properties(race-keys PROPERTIES TIMEOUT 1200 PROCESSORS 6)
 
   # A gamepad in the race (#80)
-  waterrace_add_test(NAME race-pad COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race-pad.py $<TARGET_FILE:WaterRace> PENDING)
+  waterrace_add_test(NAME race-pad COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/port/test-race-pad.py $<TARGET_FILE:WaterRace>)
   set_tests_properties(race-pad PROPERTIES TIMEOUT 1200 PROCESSORS 6)
 
   # Physics parameters of the ships (#109): the game's after World_InstallShip against tools/metadump.py, and damaged ones
