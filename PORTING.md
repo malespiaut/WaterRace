@@ -305,7 +305,12 @@ with a rotating ship preview. Each frame:
 *Status:* `Boot_PresentFrame` (Port Screen.cp) is the only way to the window (#87). It keeps each frame in a texture, before the
 fade, and the next frame starts from it, with what the port drew since on top. `QARenderEnd`, the fades and
 `Port_PollEvents` (`Button`, `GetMouse`, `GetKeys`, `OSEventAvail` and the loops that wait) call it. It pumps the events too.
-A race takes the size of the window when it starts (`Game_SetUpScreen`), also as the render size of the preferences, which places the HUD (#76).
+A race takes the size of the window when it starts (`Game_SetUpScreen`), in `screenResolution`, which also places the HUD (#76). The render size of the preferences stays as it is (#78). A window resized during
+a race stretches the picture until the next race.
+
+The stripes in the wake at speed come from the original drawing, which the port does not change (#78): `Draw_ShipWake` lays up to
+three sprites over each other in one plane, with `kQAZFunction_LT`, so they fight for the depth buffer. Without the depth test
+the wake is smooth.
 
 Gamma fades (`Fade1ToBlack`, `Fade1ToColor`) become a full-screen colour quad with animated alpha.
 `InfinityRendering_MaxFPS` busy-waits on `Microseconds`; replace it with vsync and `SDL_DelayNS`.
@@ -322,7 +327,8 @@ window needs a larger one), which keeps the 4:3 vertical FOV. Only full-window c
 `Port Events.cp` replaces Pomme's `GetKeys`/`Button`/`GetMouse`: one pump (`Port_PumpEvents`) keeps the key and mouse state from the SDL events, so pushed events count too, and `Port_GetMouse` maps the window back to the 640×480 interface. Rewrite `ISpRoutines.cp` against SDL3
 keyboard and `SDL_Gamepad`, keeping its public functions (`InputSprocket_GetShipInput`, …).
 *Status:* `ISpRoutines.cp` reads the keyboard through `Port Events.cp`, with the original keys (`ISpRoutines.r`) by their place on the keyboard (#77): their state for the ship, one press per frame for the rest. `ISpConfigure` fails until a screen lets the player choose the keys (#7).
-`SDL_Gamepad` adds to the keys (#80): left stick (with a dead zone) and d-pad steer, the right trigger throttles, A is the turbo, X puts the ship back, Y goes to the next camera, Back leaves. All connected pads play, and can come and go at any time. No pad in the menus, and no pause (#78).
+`SDL_Gamepad` adds to the keys (#80): left stick (with a dead zone) and d-pad steer, the right trigger throttles, the left one brakes and reverses (#78), A is the turbo, X puts the ship back, Y goes to the next camera, Back leaves, Start pauses. All connected pads play, and can come and go at any time. No pad in the menus.
+The original has no pause: P and Start add one, only in races without network (#78). `Game_Run` then keeps `RClock` at the time of the last frame, and still draws and reads the keys.
 
 ### 6.5 2D code that assumes 16-bit pixels
 
@@ -403,7 +409,7 @@ size checks passing, and its counts, bounding boxes and texture sizes match a du
 **P5: Race (2 wks).** Terrain and sprites on the GL layer, sound on Pomme's mixer (§6.6), the HUD,
 32-bit fixes (§6.5), input (§6.4). Remove the screen-switching code. *Done when:* a Practice race
 starts, renders, plays sound and takes keyboard and gamepad input.
-*P5 status:* a Practice race starts and renders in the whole window (#76), and takes keyboard (#77) and gamepad (#80) input, without sound.
+*P5 status:* a Practice race starts and renders in the whole window (#76), takes keyboard (#77) and gamepad (#80) input, and can be paused and left for the Browser (#78), without sound.
 
 **P6: Menus and saves (1.5 wks).** In-game screens replace the dialogs (§6.2). Preferences,
 pilot and replay files get explicit formats (§5.2). Music plays from `Music/*.mp3`.
@@ -432,6 +438,7 @@ licence), README. Add-Ons (`.sit`) can come later, if they use the same MetaFile
   - The Browser (#75) has its own tests, ctest `browser` and `references-browser`. Its references are `browser-*.png`; update them with `python3 port/test-browser.py --narrow --save port/references build/debug/WaterRace`.
   - The Practice race (#76) has ctest `race`, `race-physics` and `references-race`. Its references are `race-*.png`; update them with `python3 port/test-race.py --narrow --save port/references build/debug/test-race`.
   - The keyboard in the race (#77) has ctest `race-keys` (`port/test-race-keys.py`).
+  - A whole Practice race (#78) has ctest `race-hud`, `race-lap`, `race-leave` and `race-pause` (`port/test-race-game.py`). The references of the HUD are in `port/references/hud`; update them with `python3 port/test-race-game.py --save port/references/hud hud build/debug/WaterRace`.
   - A new reference is a line in the `*_REFERENCES` tables of `test-screens.py`. ctest `references` then checks that it fails for red and blue swapped, a picture moved by 5% and a missing texture, and passes on another rasterizer. It takes several minutes.
 - Build and test with the `sanitize` preset (ASan and UBSan): `cmake --preset sanitize && cmake --build --preset sanitize && ctest --preset sanitize`. `debug` and `release` work the same way. Mis-sized reads show up as out-of-bounds accesses.
 - `tools/test_hfs2adf.py` checks the disc extraction.

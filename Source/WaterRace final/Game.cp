@@ -96,7 +96,8 @@ ExtendedShipPtr				localShip;
 GameConfiguration			gameConfig;
 Handle						gameFXSounds[kNbGameFX];
 Boolean						run,
-							forceQuit;
+							forceQuit,
+							gamePaused; //Linux port: only in races without network
 
 //ROUTINES:
 
@@ -122,10 +123,10 @@ static void Game_SetUpScreen()
 	SetPort(mainWin);
 	PaintRect(&(mainWin->portRect));
 	
-	//The size of the window replaces the one of the preferences, which also places the HUD
+	//The size of the window, not the one of the preferences. It also places the HUD
 	Boot_GetWindowSize(&width, &height);
-	thePrefs.renderWidth = screenResolution.h = width;
-	thePrefs.renderHeight = screenResolution.v = height;
+	screenResolution.h = width;
+	screenResolution.v = height;
 }
 
 static void Game_RestoreScreen()
@@ -831,6 +832,9 @@ static void Game_Over()
 {
 	long				i;
 	
+	//A pause in the last frame of the race must not stop the replay
+	gamePaused = false;
+	
 	//Set camera to terrain
 	if(theTerrain.cameraCount && (gameConfig.gameMode != kGameMode_Replay)) {
 		if(localShip != nil)
@@ -996,6 +1000,7 @@ OSErr Game_Run()
 	//Run game!
 	run = true;
 	forceQuit = false;
+	gamePaused = false;
 	Port_ScreenReady("race");
 	while(run) {
 #if __DISPLAY_FPS__
@@ -1033,6 +1038,9 @@ OSErr Game_Run()
 			}
 		}
 #endif
+		if(gamePaused)
+		RClock_SetTime(worldState->frameTime); //The race goes on from here
+		else
 		worldState->frameTime = RClock_GetTime();
 		
 #if !__DEMO_MODE__ && __SYNCHRONIZE_NETWORK_GAME__

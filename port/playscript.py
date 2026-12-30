@@ -24,7 +24,8 @@ refresh N, snapshot FILE.png, state FILE.json, quit. What the tests rely on:
 - close is a closed window: the quit event. refresh N makes the display show N frames per second instead of 60;
 - a state file is a JSON object with at least "screen", the name of the last screen that was ready, "ticks", the virtual time
   since the start as an integer, and "ns", the same in nanoseconds;
-- in the race it also has "race" (#77): "camera", its number "onboard" and its position "eye", "target", the number of the ship that
+- in the race it also has "race" (#77): the time "clock" in 1/100 s and "lap", the lap counter, which starts at 1, "bestLap" in
+  1/100 s or null, "checkpoint", the number of the last one that was passed (#78), "camera", its number "onboard" and its position "eye", "target", the number of the ship that
   the camera follows, "text", the message to the player, "turbo", whether it is on, "turbos", how many are left, the volumes "music"
   and "effects", and "ships", each with "position", "ahead", the direction of its bow, and "speed" in m/s. Ship 0 is the player's;
 - deadline N gives the game N more seconds of real time, instead of the driver's own limit: for a script that must fail;
@@ -63,11 +64,16 @@ def copy_game(game, folder):
 
 
 def play(game, script, folder, timeout=400, started=None, **variables):
-	"""started: a function called with the process once it runs. variables: more environment variables for the game."""
+	"""started: a function called with the process once it runs. variables: more environment variables for the game.
+	script None: FOLDER/script is a pipe, and started writes the script to it line by line, after what it reads in the state files.
+	The game stands still while it waits for a line. The first command must be window: a pipe does not go back (#78)."""
 	folder = Path(folder)
 	config = folder / "config"  # no preferences from another run
 	config.mkdir(parents=True)
-	(folder / "script").write_text(script)
+	if script is None:
+		os.mkfifo(folder / "script")
+	else:
+		(folder / "script").write_text(script)
 	env = {name: value for name, value in os.environ.items()
 		if name not in ("DISPLAY", "WAYLAND_DISPLAY") and not name.startswith("WATERRACE_")}
 	env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", LIBGL_ALWAYS_SOFTWARE="1",

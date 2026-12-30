@@ -77,6 +77,7 @@ enum
 	kGame_MusicVolumeUp,
 	kGame_FXVolumeDown,
 	kGame_FXVolumeUp,
+	kGame_Pause, //Linux port: the original game has no pause
 	kGame_NumNeeds
 };
 
@@ -84,7 +85,7 @@ enum
 
 //VARIABLES:
 
-//Linux port: the default keys of ISpRoutines.r, by their place on the keyboard
+//Linux port: the default keys of ISpRoutines.r and one for the pause, by their place on the keyboard
 static const SDL_Scancode		theElements[] = {
 									SDL_SCANCODE_SPACE,		//kShip_Turbo
 									SDL_SCANCODE_LEFT,		//kShip_Left
@@ -111,7 +112,8 @@ static const SDL_Scancode		theElements[] = {
 									SDL_SCANCODE_F9,		//kGame_MusicVolumeDown
 									SDL_SCANCODE_F10,		//kGame_MusicVolumeUp
 									SDL_SCANCODE_F11,		//kGame_FXVolumeDown
-									SDL_SCANCODE_F12		//kGame_FXVolumeUp
+									SDL_SCANCODE_F12,		//kGame_FXVolumeUp
+									SDL_SCANCODE_P			//kGame_Pause
 								};
 static_assert(sizeof(theElements) / sizeof(theElements[0]) == kNumNeeds, "one key for each need");
 
@@ -176,7 +178,7 @@ void InputSprocket_GetShipInput(float* deviceHPos, float* deviceVPos, Boolean* b
 		continue;
 		*deviceHPos += Stick_Value(pad, SDL_GAMEPAD_AXIS_LEFTX) + (float) SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)
 						- (float) SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT);
-		*deviceVPos += (float) SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) / SDL_JOYSTICK_AXIS_MAX;
+		*deviceVPos += (float) (SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) - SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER)) / SDL_JOYSTICK_AXIS_MAX;
 		*button |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_SOUTH);
 	}
 	SDL_free(pads);
@@ -240,6 +242,10 @@ void InputSprocket_HandleGameInput()
 		need = Next_Camera();
 		break;
 		
+		case SDL_GAMEPAD_BUTTON_START:
+		need = kGame_Pause;
+		break;
+		
 	}
 	
 	//Or else of a game key
@@ -256,7 +262,7 @@ void InputSprocket_HandleGameInput()
 	switch(need) {
 		
 		case kGame_ShipDrop:
-		if((gameConfig.gameMode == kGameMode_Replay) || (localShip == nil))
+		if((gameConfig.gameMode == kGameMode_Replay) || (localShip == nil) || gamePaused)
 		break;
 		Physic_DropShip(localShip, localShip->lastCheckPoint, kString_Drop_Manual);
 		break;
@@ -397,6 +403,11 @@ void InputSprocket_HandleGameInput()
 		else
 		thePrefs.soundFXVolume = kVolume_Max;
 		InfinityAudio_Volume(thePrefs.soundFXVolume);
+		break;
+		
+		case kGame_Pause:
+		if((gameConfig.gameMode == kGameMode_Practice) || (gameConfig.gameMode == kGameMode_Local))
+		gamePaused = !gamePaused;
 		break;
 		
 	}

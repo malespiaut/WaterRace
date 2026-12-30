@@ -200,7 +200,7 @@ PicHandle Capture_3DfxVRAM()
 	
 	//Create temp GWorld
 	GetGWorld(&oldGWorld, &oldGDHandle);
-	SetRect(&tempRect, 0, 0, thePrefs.renderWidth, thePrefs.renderHeight);
+	SetRect(&tempRect, 0, 0, screenResolution.h, screenResolution.v);
 	if(thePrefs.engineFlags & kPref_EngineFlag32BitRendering) {
 		if(NewGWorld(&tempGWorld, 32, &tempRect, NULL, NULL, useTempMem))
 		return nil;
@@ -216,8 +216,8 @@ PicHandle Capture_3DfxVRAM()
 	
 	//Setup params
 	destPixMapHandle = GetGWorldPixMap(tempGWorld); // Pomme: GWorld has no portPixMap field
-	destSizeH = thePrefs.renderWidth;
-	destSizeV = thePrefs.renderHeight;
+	destSizeH = screenResolution.h;
+	destSizeV = screenResolution.v;
 	
 	//Patch 2D composite method
 	QAGetNoticeMethod(worldState->drawContext, kQAMethod_ImageBuffer2DComposite, &saveNoticeMethod, &refCon);

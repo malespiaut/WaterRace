@@ -138,7 +138,7 @@ def check_things(shots, hidden, size):
 		check(top <= y <= bottom, f"{message}: the {thing} is at {y:.0%} of the height, expected {top:.0%} to {bottom:.0%}")
 		if small:
 			check(0.4 <= x <= 0.6, f"{message}: the {thing} is at {x:.0%} of the width, not in the middle")
-	if len(masks) != len(THINGS):
+	if len(masks) != len(THINGS) or not all(found.getbbox() for found in masks.values()):  # said above
 		return
 	# The window is full: the sky and the sea reach its sides, the sky its top and the sea its bottom
 	box = ImageChops.lighter(masks["sky"], masks["sea"]).getbbox()

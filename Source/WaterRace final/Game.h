@@ -390,7 +390,8 @@ extern ExtendedShipPtr			localShip;
 extern GameConfiguration		gameConfig;
 extern Handle					gameFXSounds[kNbGameFX];
 extern Boolean					run,
-								forceQuit;
+								forceQuit,
+								gamePaused;
 
 //INLINE ROUTINES:
 

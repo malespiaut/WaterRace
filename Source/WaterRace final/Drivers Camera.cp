@@ -127,7 +127,7 @@ static void ReplayInfoText(StatePtr state, ExtendedShipPtr ship, Boolean display
 	}
 
 	//Display REPLAY text
-	position.x = thePrefs.renderWidth - kCameraText_H;
+	position.x = screenResolution.h - kCameraText_H;
 	position.y = kCameraText_V;
 	PostFX_Text_Display(state, cameraText[9][0], &cameraText[9][1], &position, kTextMode_Right, kColor_Alert_r, kColor_Alert_g, kColor_Alert_b);
 	
@@ -147,7 +147,7 @@ static void ReplayInfoText(StatePtr state, ExtendedShipPtr ship, Boolean display
 	text[5] = 'm'; text[6] = 'p'; text[7] = 'h'; --text[0];
 #endif
 	
-	position.x = thePrefs.renderWidth - kCameraText_H3;
+	position.x = screenResolution.h - kCameraText_H3;
 	PostFX_Text_Display(state, text[0], &text[1], &position, kTextMode_Right, kColor_White_r, kColor_White_g, kColor_White_b);
 }
 
@@ -165,7 +165,7 @@ static void PlayerInfoText(StatePtr state, ExtendedShipPtr ship)
 #elif __UNIT_SYSTEM__ == kUnit_Miles
 	text[5] = 'm'; text[6] = 'p'; text[7] = 'h'; --text[0];
 #endif	
-	position.x = thePrefs.renderWidth - kCameraText_H3;
+	position.x = screenResolution.h - kCameraText_H3;
 	position.y = kCameraText_V;
 	PostFX_Text_Display(state, text[0], &text[1], &position, kTextMode_Right, kColor_White_r, kColor_White_g, kColor_White_b);
 	
@@ -182,7 +182,7 @@ static void PlayerInfoText(StatePtr state, ExtendedShipPtr ship)
 			text[++text[0]] = 'T';
 			text[++text[0]] = 'S';
 #endif
-			position.x = thePrefs.renderWidth / 2;
+			position.x = screenResolution.h / 2;
 			PostFX_Text_Display(state, text[0], &text[1], &position, kTextMode_Left, kColor_White_r, kColor_White_g, kColor_White_b);
 		}
 		
@@ -226,7 +226,7 @@ static void PlayerInfoText(StatePtr state, ExtendedShipPtr ship)
 #else
 #error  __LANGUAGE__ undefined!
 #endif
-		position.x = thePrefs.renderWidth - kCameraText_H3;
+		position.x = screenResolution.h - kCameraText_H3;
 		PostFX_Text_Display(state, text[0], &text[1], &position, kTextMode_Right, kColor_White_r, kColor_White_g, kColor_White_b);
 	}
 	
@@ -303,7 +303,7 @@ static void PlayerInfoText(StatePtr state, ExtendedShipPtr ship)
 #else
 #error  __LANGUAGE__ undefined!
 #endif
-		position.x = thePrefs.renderWidth - kCameraText_H3;
+		position.x = screenResolution.h - kCameraText_H3;
 		PostFX_Text_Display(state, text[0], &text[1], &position, kTextMode_Right, kColor_White_r, kColor_White_g, kColor_White_b);
 	}
 	
@@ -320,8 +320,8 @@ static void PlayerInfoText(StatePtr state, ExtendedShipPtr ship)
 	
 	//Display ship info & reset
 	if(ship->player->infoText[0]) {
-		position.x = thePrefs.renderWidth / 2;
-		position.y = thePrefs.renderHeight * 0.4;
+		position.x = screenResolution.h / 2;
+		position.y = screenResolution.v * 0.4;
 		PostFX_Text_Display(state, cameraTargetShip->player->infoText[0], &cameraTargetShip->player->infoText[1], &position, kTextMode_Centered, kColor_InfoText_r, kColor_InfoText_g, kColor_InfoText_b);
 		if(state->frameTime > ship->player->infoMaxTime)
 		ship->player->infoText[0] = 0;
@@ -329,8 +329,8 @@ static void PlayerInfoText(StatePtr state, ExtendedShipPtr ship)
 	
 	//Display Network text info
 	if(ship->player->networkText[0]) {
-		position.x = thePrefs.renderWidth / 2;
-		position.y = thePrefs.renderHeight / 2;
+		position.x = screenResolution.h / 2;
+		position.y = screenResolution.v / 2;
 		PostFX_Text_Display(state, ship->player->networkText[0], &ship->player->networkText[1], &position, kTextMode_Centered, kColor_Alert_r, kColor_Alert_g, kColor_Alert_b);
 	}
 	
@@ -338,13 +338,13 @@ static void PlayerInfoText(StatePtr state, ExtendedShipPtr ship)
 	//Auto-pilot text
 	if(ship->player->finished) {
 		BlockMove(kString_Driver_AutoPilot, text, sizeof(kString_Driver_AutoPilot));
-		position.x = thePrefs.renderWidth / 2;
-		position.y = thePrefs.renderHeight * 0.3;
+		position.x = screenResolution.h / 2;
+		position.y = screenResolution.v * 0.3;
 		PostFX_Text_Display(state, text[0], &text[1], &position, kTextMode_Centered, kColor_Alert_r, kColor_Alert_g, kColor_Alert_b);
 		
 		if((ship == localShip) && (gameConfig.gameMode == kGameMode_Local)) {
 			BlockMove(kString_Driver_Finish, text, sizeof(kString_Driver_Finish));
-			position.x = thePrefs.renderWidth / 2;
+			position.x = screenResolution.h / 2;
 			PostFX_Text_Display(state, 0, nil, &position, kTextMode_Fake_NewLine, kColor_Alert_r, kColor_Alert_g, kColor_Alert_b);
 			PostFX_Text_Display(state, text[0], &text[1], &position, kTextMode_Centered, kColor_Alert_r, kColor_Alert_g, kColor_Alert_b);
 		}
@@ -357,7 +357,7 @@ static void HUD_LowRes(StatePtr state)
 	Str31				text;
 	Vector				position;
 	
-	position.x = thePrefs.renderWidth / 4;
+	position.x = screenResolution.h / 4;
 	position.y = kCameraText_V;
 	if((gameConfig.gameMode == kGameMode_Local) && (gameConfig.gameSubMode == kGameSubMode_Local_TimeRace))
 	RaceTimeToString(gameConfig.expiredTime - state->frameTime, text);
@@ -390,7 +390,7 @@ static void HUD_Detailed(StatePtr state)
 	else
 	ReplayInfoText(state, cameraTargetShip, true);
 	
-	position.x = thePrefs.renderWidth / 2;
+	position.x = screenResolution.h / 2;
 	position.y = kCameraText_V;
 	if((gameConfig.gameMode == kGameMode_Local) && (gameConfig.gameSubMode == kGameSubMode_Local_TimeRace))
 	RaceTimeToString(gameConfig.expiredTime - state->frameTime, text);
@@ -427,7 +427,7 @@ static void HUD_OnBoard(StatePtr state)
 	else
 	ReplayInfoText(state, cameraTargetShip, true);
 	
-	position.x = thePrefs.renderWidth / 2;
+	position.x = screenResolution.h / 2;
 	position.y = kCameraText_V;
 	if((gameConfig.gameMode == kGameMode_Local) && (gameConfig.gameSubMode == kGameSubMode_Local_TimeRace))
 	RaceTimeToString(gameConfig.expiredTime - state->frameTime, text);
@@ -456,7 +456,7 @@ static void HUD_WaterRaceTV(StatePtr state)
 	PostFX_Text_Display(state, cameraNamePtr[0], &cameraNamePtr[1], &position, kTextMode_Left, kColor_White_r, kColor_White_g, kColor_White_b);
 #endif
 	
-	position.x = thePrefs.renderWidth / 2;
+	position.x = screenResolution.h / 2;
 	position.y = kCameraText_V;
 	if((gameConfig.gameMode == kGameMode_Local) && (gameConfig.gameSubMode == kGameSubMode_Local_TimeRace))
 	RaceTimeToString(gameConfig.expiredTime - state->frameTime, text);
@@ -483,7 +483,7 @@ static void HUD_Track(StatePtr state)
 	position.x = kCameraText_H;
 	PostFX_Text_Display(state, cameraTargetShip->player->playerName[0], &cameraTargetShip->player->playerName[1], &position, kTextMode_Left, kColor_White_r, kColor_White_g, kColor_White_b);
 	
-	position.x = thePrefs.renderWidth / 2;
+	position.x = screenResolution.h / 2;
 	position.y = kCameraText_V;
 	if((gameConfig.gameMode == kGameMode_Local) && (gameConfig.gameSubMode == kGameSubMode_Local_TimeRace))
 	RaceTimeToString(gameConfig.expiredTime - state->frameTime, text);
@@ -510,7 +510,7 @@ static void HUD_Chase(StatePtr state)
 	position.x = kCameraText_H;
 	PostFX_Text_Display(state, cameraTargetShip->player->playerName[0], &cameraTargetShip->player->playerName[1], &position, kTextMode_Left, kColor_White_r, kColor_White_g, kColor_White_b);
 	
-	position.x = thePrefs.renderWidth / 2;
+	position.x = screenResolution.h / 2;
 	position.y = kCameraText_V;
 	if((gameConfig.gameMode == kGameMode_Local) && (gameConfig.gameSubMode == kGameSubMode_Local_TimeRace))
 	RaceTimeToString(gameConfig.expiredTime - state->frameTime, text);
